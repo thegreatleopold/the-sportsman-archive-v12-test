@@ -111,3 +111,24 @@ color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:90vh;box-shadow:
 
   pointer-events: none;
 }
+/* V1.2.2: Mobile elk banner correction */
+@media (max-width: 760px) {
+  .hero-image::after {
+    background-size: auto 100%;
+    background-position: right center;
+
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      transparent 5%,
+      black 45%
+    );
+
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      transparent 5%,
+      black 45%
+    );
+  }
+}
