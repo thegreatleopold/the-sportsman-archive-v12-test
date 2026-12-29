@@ -78,29 +78,34 @@ color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:90vh;box-shadow:
 /* Retain the existing above-button placement; shift horizontally only when a
    phone viewport would otherwise clip the options menu. */
 .photo-menu-list{transform:translateX(var(--menu-shift-x,0px))}
-/* V1.2.2: Seamless elk banner */
+/* V1.2.2: Single-image elk banner with soft fade */
 .hero-image {
-  background-size: 100% 100%, 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-image: none;
+  background-color: #e8d8b9;
+  overflow: hidden;
 }
 
 .hero-image::after {
   content: "";
   position: absolute;
   inset: 0;
+
   background-image: url("assets/elk-banner.webp");
   background-size: auto 100%;
   background-position: right center;
   background-repeat: no-repeat;
+
   -webkit-mask-image: linear-gradient(
     to right,
-    transparent 35%,
+    transparent 20%,
     black 70%
   );
+
   mask-image: linear-gradient(
     to right,
-    transparent 35%,
+    transparent 20%,
     black 70%
   );
+
+  pointer-events: none;
 }
