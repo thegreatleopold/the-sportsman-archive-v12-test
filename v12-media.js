@@ -1,4 +1,4 @@
-// Photo utilities for The Sportsman Archive V1.2 TEST.
+// Photo utilities for The Sportsman Archive V1.2.1 TEST.
 // All file versions remain under the existing Firebase Storage rules' permitted flat path.
 export const VERSION_PREFIX = 'TSA12:';
 export function encodeVersion(kind, groupId, originalName) {

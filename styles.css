@@ -32,3 +32,37 @@ color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:90vh;box-shadow:
 .lightbox-count,.lightbox-caption{color:#e6e1d2;font-size:12px;text-align:center;padding:4px 0}
 .lightbox-caption{overflow-wrap:anywhere;max-width:100%}
 @media(max-width:600px){.lightbox-layout{padding:56px 3px 22px;gap:3px}.lightbox-arrow{flex-basis:32px;font-size:29px}.media-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-hero{max-height:40vh}}
+
+/* V1.2.1 TEST refinements: compact details and accessible photo options. */
+#addTop {font-size:11px} /* same size as Families & Invitations, including mobile */
+.detail-hero-frame {position:relative;width:100%;height:260px;min-height:220px;overflow:hidden;background:#393d35;isolation:isolate}
+.detail-hero-backdrop {position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);object-fit:cover;filter:blur(22px) brightness(.72);pointer-events:none}
+.detail-hero-frame .detail-hero {position:relative;z-index:1;display:block;width:100%;height:100%;min-height:0;max-height:none;object-fit:contain;background:transparent}
+.detail-meta {display:flex;flex-wrap:wrap;align-items:center;gap:4px 13px;padding:9px 0;line-height:1.4;font-size:12px}
+.detail-meta-symbol {width:16px;height:16px;color:var(--gold);flex:none}
+.detail-fact {display:inline-block;white-space:nowrap}
+.detail-fact strong {font-weight:700;color:var(--forest)}
+.detail-fact:not(:last-child)::after {content:'·';margin-left:13px;color:#a89775;font-weight:400}
+.media-item {overflow:visible;min-width:0}
+.media-item > img,.media-item > video {width:100%;display:block}
+.media-footer {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:39px;padding:2px 6px;background:#ebe3d5}
+.media-item .media-credit {font-size:11px;padding:5px 0;overflow-wrap:anywhere}
+.photo-menu {position:relative;flex:none;margin-left:auto;z-index:3}
+.photo-menu[open] {z-index:6}
+.photo-menu summary {display:grid;place-items:center;width:36px;height:34px;cursor:pointer;color:var(--forest);font-size:25px;font-weight:700;line-height:1;list-style:none;user-select:none;border-radius:3px}
+.photo-menu summary::-webkit-details-marker {display:none}
+.photo-menu summary::marker {content:''}
+.photo-menu summary:hover,.photo-menu summary:focus-visible,.photo-menu[open] summary {background:#d6c9ad;outline-offset:2px}
+.photo-menu-list {position:absolute;right:0;bottom:calc(100% + 4px);z-index:10;background:#fbf7ee;border:1px solid #c9b88f;box-shadow:0 9px 22px #15251839;width:max-content;max-width:min(245px,85vw);min-width:188px;padding:5px;display:grid;gap:2px}
+.photo-menu-list button {text-align:left;border:0;background:transparent;padding:10px 9px;white-space:normal;color:var(--forest);font-size:12px;cursor:pointer;border-radius:2px}
+.photo-menu-list button:hover,.photo-menu-list button:focus-visible {background:#e9dfca}
+.photo-menu-status {font-size:11px;font-weight:700;color:var(--forest);padding:8px 9px;border-bottom:1px solid var(--line)}
+.cover-position-panel {padding:11px 10px 13px;border-top:1px solid var(--line);background:#f4eddf;display:grid;gap:7px;color:var(--forest);font-size:12px}
+.cover-position-panel p {margin:0;line-height:1.35;color:#6e6856;font-size:11px}
+.cover-preview {width:min(185px,100%);aspect-ratio:185 / 175;height:auto!important;min-height:0;max-height:none;display:block;object-fit:cover!important;background:#253b31!important;cursor:default!important}
+.cover-sliders {display:grid;gap:8px}
+.cover-sliders label {display:grid;gap:3px;font-weight:700;font-size:11px}
+.cover-sliders input {width:100%;accent-color:var(--pine)}
+.cover-position-buttons {display:flex;flex-wrap:wrap;gap:7px}
+.cover-position-buttons button {border:1px solid var(--gold);background:#fbf7ed;color:var(--forest);font-size:11px;font-weight:700;padding:8px 10px;cursor:pointer}
+@media(max-width:450px){.detail-hero-frame{height:220px;min-height:220px}.detail-meta{gap:4px 10px;font-size:11px}.detail-fact:not(:last-child)::after{margin-left:10px}.cover-preview{width:110px;aspect-ratio:110 / 166}}

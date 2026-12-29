@@ -1,5 +1,5 @@
 
-/* The Sportsman Archive v1.2 TEST — Google-authenticated, family-scoped Firestore + protected Firebase Storage. */
+/* The Sportsman Archive v1.2.1 TEST — Google-authenticated, family-scoped Firestore + protected Firebase Storage. */
 'use strict';
 import {firebaseConfig} from './firebase-config.js';
 import {processPhoto,encodeVersion,parseVersion,groupAlbum,pickCoverId} from './v12-media.js';
@@ -13,7 +13,7 @@ const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 const lines=s=>safe(s).replace(/\n/g,'<br>');
 const stamp=()=>new Date().toISOString();
 const safeURL=s=>{try{const url=new URL(s);return url.protocol==='https:'&&url.hostname.includes('.')}catch{return false}};
-const typeName=t=>({harvest:'Harvest',trip:'Hunting trip',memory:'Hunting memory'})[t]||'Memory';
+const typeName=t=>({harvest:'Harvest',trip:'Hunting Trip',memory:'Hunting Memory'})[t]||'Memory';
 const image=s=>`assets/${['deer','elk','duck','goose','pheasant'].includes(String(s).toLowerCase())?String(s).toLowerCase():'elk'}.webp`;
 const empty=(title,detail)=>`<div class="empty-state"><strong>${safe(title)}</strong><p>${safe(detail)}</p></div>`;
 const opts=(select,values,preserve)=>{select.innerHTML=values.map(v=>`<option value="${safe(v.value)}">${safe(v.label)}</option>`).join('');if(values.some(v=>v.value===preserve))select.value=preserve};
@@ -94,7 +94,7 @@ function render(){
   $('addSpecies').classList.toggle('hidden',family==='all'||!admin(family));
   renderHome();renderFilters();renderTimeline();renderHunters();void refreshCovers();
 }
-function card(e){return `<article class="entry-card"><button class="entry-photo" data-open="${safe(e.id)}" aria-label="Open ${safe(e.title)}"><img data-cover-image="${safe(e.familyId)}/${safe(e.id)}" src="${image(e.species)}" alt="${safe(e.species)} artwork" loading="lazy"><span class="photo-label">${safe(typeName(e.type))}</span></button><div class="entry-card-body"><span class="entry-meta">${safe(labelDate(e))} · ${safe(group(e.familyId)?.name)}</span><h3>${safe(e.title)}</h3><p>${safe(hunterName(e))} · ${safe(e.species)}</p><div class="entry-bottom"><span>${safe(typeName(e.type))}</span><button class="text-link" data-open="${safe(e.id)}">Open memory & album ↗</button></div></div></article>`}
+function card(e){return `<article class="entry-card"><button class="entry-photo" data-open="${safe(e.id)}" aria-label="Open ${safe(e.title)}"><img data-cover-image="${safe(e.familyId)}/${safe(e.id)}" src="${image(e.species)}" alt="${safe(e.species)} artwork" loading="lazy"><span class="photo-label">${safe(typeName(e.type))}</span></button><div class="entry-card-body"><span class="entry-meta">${safe(labelDate(e))} · ${safe(group(e.familyId)?.name)}</span><h3>${safe(e.title)}</h3><p>${safe(hunterName(e))} · ${safe(e.species)}</p><div class="entry-bottom"><span>${safe(typeName(e.type))}</span><button class="text-link" data-open="${safe(e.id)}">Open Memory & Album ↗</button></div></div></article>`}
 async function refreshCovers(){
   const run=++coverSerial;disposeCovers();
   const cards=[...document.querySelectorAll('img[data-cover-image]')];
@@ -143,7 +143,7 @@ function renderHunters(){
   const h=hs.find(x=>hKey(x)===selectedHunter),panel=$('hunterHistory');
   if(!h){panel.classList.add('hidden');return}
   const all=yearsort(scoped().filter(e=>e.familyId===h.familyId&&e.hunter===h.id));panel.classList.remove('hidden');
-  panel.innerHTML=`<span class="eyebrow">SPORTSMAN HISTORY · ALL SPECIES</span><h2>${safe(h.name)}'s sportsman history</h2><p class="historical-note">${safe(group(h.familyId)?.name)} · This hunter does not need a sign-in account.</p><div class="detail-tools"><button class="btn btn-outline" id="hunterAll">Full sportsman history</button><button class="btn btn-outline" id="hunterHarvests">Harvests only</button></div><div class="entry-list" id="hunterEntryList">${all.map(card).join('')||empty('No entries','Add a memory to begin this history.')}</div>`;
+  panel.innerHTML=`<span class="eyebrow">SPORTSMAN HISTORY · ALL SPECIES</span><h2>${safe(h.name)}'s sportsman history</h2><p class="historical-note">${safe(group(h.familyId)?.name)} · This hunter does not need a sign-in account.</p><div class="detail-tools"><button class="btn btn-outline" id="hunterAll">Full Sportsman History</button><button class="btn btn-outline" id="hunterHarvests">Harvests Only</button></div><div class="entry-list" id="hunterEntryList">${all.map(card).join('')||empty('No entries','Add a memory to begin this history.')}</div>`;
 }
 function chooseFamily(fid){if(fid!=='all'&&!member(fid))return;family=fid;selectedHunter=null;render()}
 async function renderFamilies(){
@@ -152,7 +152,7 @@ async function renderFamilies(){
   opts($('inviteFamily'),own.map(g=>({value:g.id,label:g.name})),$('inviteFamily').value);
   const members=await Promise.all(groups.map(async g=>{
     const list=await getDocs(collection(db,'families',g.id,'members'));
-    return `<section class="detail-section"><h3>${safe(g.name)} · Members</h3>${list.docs.map(m=>`<div class="correction"><strong>${safe(m.data().email)}</strong> · ${safe(m.data().role)}${admin(g.id)&&m.id!==g.ownerUid?` <button type="button" class="text-link" data-remove-member="${safe(g.id)}/${safe(m.id)}">Remove membership</button>`:''}</div>`).join('')}${admin(g.id)?`<button type="button" class="text-link" data-restore="${safe(g.id)}">Restore a deleted record</button>`:''}</section>`;
+    return `<section class="detail-section"><h3>${safe(g.name)} · Members</h3>${list.docs.map(m=>`<div class="correction"><strong>${safe(m.data().email)}</strong> · ${safe(m.data().role)}${admin(g.id)&&m.id!==g.ownerUid?` <button type="button" class="text-link" data-remove-member="${safe(g.id)}/${safe(m.id)}">Remove Membership</button>`:''}</div>`).join('')}${admin(g.id)?`<button type="button" class="text-link" data-restore="${safe(g.id)}">Restore a Deleted Record</button>`:''}</section>`;
   }));
   $('familyRoster').insertAdjacentHTML('beforeend',members.join(''));
 }
@@ -199,7 +199,7 @@ function openForm(editId){
   const e=editId?entries.find(x=>x.id===editId):null;
   if(e&&!canEdit(e)){tell('Only the uploader or a family administrator can edit the original record.');return}
   if(!groups.length){$('familyDialog').showModal();busyRun(renderFamilies);return}
-  editing=e?.id||null;$('entryForm').reset();disposeUploadPreviews();selectedFileIndex=-1;$('uploadCoverChoices').textContent='Choose photos to select a cover.';$('formTitle').textContent=e?'Edit family memory':'A new family memory';$('submitEntry').textContent=e?'Save corrections':'Save to family archive';
+  editing=e?.id||null;$('entryForm').reset();disposeUploadPreviews();selectedFileIndex=-1;$('uploadCoverChoices').textContent='Choose photos to select a cover.';$('formTitle').textContent=e?'Edit family memory':'A new family memory';$('submitEntry').textContent=e?'Save Corrections':'Save to Family Archive';
   opts($('entryFamily'),[{value:'',label:'Choose a family…'},...groups.map(g=>({value:g.id,label:g.name}))],e?.familyId||(groups.length===1?groups[0].id:''));
   $('entryFamily').disabled=!!e;formSpecies(e?.species);formHunters(e?.hunter);
   if(e){for(const [key,v] of Object.entries({Type:e.type,Title:e.title,Year:e.year,Month:e.month||'',Day:e.day||'',Location:e.location,Time:e.time,Score:e.score,Others:(e.otherHunters||[]).join(', '),Story:e.story,Links:(e.links||[]).join('\n')}))$('entry'+key).value=v}
@@ -301,6 +301,11 @@ async function detailData(e){
   const [comments,media,corrections]=await Promise.all(['comments','media','corrections'].map(c=>getDocs(collection(base,c))));
   return {comments:comments.docs.map(x=>({id:x.id,...x.data()})),media:media.docs.map(x=>({id:x.id,...x.data()})),corrections:corrections.docs.map(x=>({id:x.id,...x.data()}))};
 }
+// Compact facts show only recorded fields; no AI or derived summaries.
+function detailFacts(e){
+  const fields=[['Hunter',hunterName(e)],['Type',typeName(e.type)],['Species',e.species],['Date',labelDate(e)],['Location',e.location],['Time',e.time],['Score',e.score]];
+  return fields.filter(([,v])=>v!==null&&v!==undefined&&String(v).trim()).map(([label,v])=>`<span class="detail-fact"><strong>${safe(label)}:</strong> ${safe(v)}</span>`).join('');
+}
 function when(d){if(!d)return '';if(typeof d==='string')return d.slice(0,10);return d.toDate?.().toLocaleDateString()||''}
 async function openDetail(eid){
   const e=entries.find(e=>e.id===eid&&!e.deleted);if(!e||!member(e.familyId)){tell('This record is unavailable to your family.');return}
@@ -308,7 +313,7 @@ async function openDetail(eid){
   const d=await detailData(e),editable=canEdit(e);
   if(selectedEntry!==eid||detailRun!==loadingDetail)return;
   const links=(e.links||[]).filter(safeURL);
-  $('detailBody').innerHTML=`<img class="detail-hero" src="${image(e.species)}" alt="Traditional ${safe(e.species)} illustration"><div class="detail-meta"><span>✳ ${safe(hunterName(e))}</span><span>${safe(typeName(e.type))}</span><span>${safe(e.location||'Location not recorded')}</span>${e.score?`<span>${safe(e.score)}</span>`:''}${e.time?`<span>${safe(e.time)}</span>`:''}</div>${(e.otherHunters||[]).length?`<p class="historical-note">Also present: ${safe(e.otherHunters.join(', '))}</p>`:''}<section class="detail-section"><span class="eyebrow">ORIGINAL STORY</span><h3>The memory</h3><p>${lines(e.story||'This story has not been recorded yet.')}</p><span class="historical-note">Added by ${safe(readable(e.uploader))}. ${editable?'You can edit the original record.':'Suggest a correction for historical details.'}</span></section><section class="detail-section"><span class="eyebrow">THE FAMILY ALBUM</span><h3>Photos & videos</h3><div id="detailGallery" class="media-gallery"><p class="historical-note">Loading private album…</p></div>${links.length?`<p class="historical-note">External video links (may be visible to anyone with access on the external site):</p>${links.map(link=>`<p><a target="_blank" rel="noopener noreferrer" href="${safe(link)}">${safe(link)} ↗</a></p>`).join('')}`:''}<div class="detail-tools"><button class="btn btn-outline" id="addAlbumMedia">＋ Contribute photos / videos</button></div></section><section class="detail-section"><span class="eyebrow">SHARED RECOLLECTIONS</span><h3>Family memories</h3>${d.comments.map(c=>`<div class="comment"><strong>${safe(readable(c.by))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${c.by===account.uid||admin(e.familyId)?`<button class="text-link" data-edit-comment="${safe(c.id)}">Edit recollection</button> <button class="text-link" data-remove-comment="${safe(c.id)}">Remove contribution</button>`:''}</div>`).join('')||'<p class="historical-note">No family memories added yet.</p>'}<form class="detail-form" id="commentForm"><label for="newComment">Add a memory or recollection</label><textarea id="newComment" required maxlength="1800" rows="2"></textarea><button type="submit" class="btn btn-forest">Add family memory</button></form></section><section class="detail-section"><span class="eyebrow">KEEPING THE RECORD ACCURATE</span><h3>Record details</h3><div class="detail-tools">${editable?`<button class="btn btn-outline" id="editDetail">Edit original record</button><button class="btn btn-outline" id="deleteDetail">Move to family trash</button>`:`<button class="btn btn-outline" id="suggestCorrection">Suggest a correction</button>`}</div>${d.corrections.map(c=>`<div class="correction"><strong>${safe(readable(c.by))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${editable&&!c.reviewed?`<button class="text-link" data-review="${safe(c.id)}">Mark reviewed</button>`:c.reviewed?'<small>Reviewed</small>':''}</div>`).join('')}</section>`;
+  $('detailBody').innerHTML=`<div class="detail-hero-frame"><img class="detail-hero-backdrop" aria-hidden="true" alt="" src="${image(e.species)}"><img class="detail-hero" src="${image(e.species)}" alt="Traditional ${safe(e.species)} illustration"></div><div class="detail-meta"><svg aria-hidden="true" class="detail-meta-symbol decorative-star" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"><path d="M16 3v26M3 16h26M6.8 6.8l18.4 18.4M25.2 6.8L6.8 25.2"/></g><circle cx="16" cy="16" fill="currentColor" r="3"/></svg>${detailFacts(e)} </div>${(e.otherHunters||[]).length?`<p class="historical-note">Also present: ${safe(e.otherHunters.join(', '))}</p>`:''}<section class="detail-section"><span class="eyebrow">ORIGINAL STORY</span><h3>The memory</h3><p>${lines(e.story||'This story has not been recorded yet.')}</p><span class="historical-note">Added by ${safe(readable(e.uploader))}. ${editable?'You can edit the original record.':'Suggest a correction for historical details.'}</span></section><section class="detail-section"><span class="eyebrow">THE FAMILY ALBUM</span><h3>Photos & videos</h3><div id="detailGallery" class="media-gallery"><p class="historical-note">Loading private album…</p></div>${links.length?`<p class="historical-note">External video links (may be visible to anyone with access on the external site):</p>${links.map(link=>`<p><a target="_blank" rel="noopener noreferrer" href="${safe(link)}">${safe(link)} ↗</a></p>`).join('')}`:''}<div class="detail-tools"><button class="btn btn-outline" id="addAlbumMedia">＋ Contribute Photos / Videos</button></div></section><section class="detail-section"><span class="eyebrow">SHARED RECOLLECTIONS</span><h3>Family memories</h3>${d.comments.map(c=>`<div class="comment"><strong>${safe(readable(c.by))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${c.by===account.uid||admin(e.familyId)?`<button class="text-link" data-edit-comment="${safe(c.id)}">Edit Recollection</button> <button class="text-link" data-remove-comment="${safe(c.id)}">Remove Contribution</button>`:''}</div>`).join('')||'<p class="historical-note">No family memories added yet.</p>'}<form class="detail-form" id="commentForm"><label for="newComment">Add a memory or recollection</label><textarea id="newComment" required maxlength="1800" rows="2"></textarea><button type="submit" class="btn btn-forest">Add Family Memory</button></form></section><section class="detail-section"><span class="eyebrow">KEEPING THE RECORD ACCURATE</span><h3>Record details</h3><div class="detail-tools">${editable?`<button class="btn btn-outline" id="editDetail">Edit Original Record</button><button class="btn btn-outline" id="deleteDetail">Move to Family Trash</button>`:`<button class="btn btn-outline" id="suggestCorrection">Suggest a Correction</button>`}</div>${d.corrections.map(c=>`<div class="correction"><strong>${safe(readable(c.by))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${editable&&!c.reviewed?`<button class="text-link" data-review="${safe(c.id)}">Mark Reviewed</button>`:c.reviewed?'<small>Reviewed</small>':''}</div>`).join('')}</section>`;
   if(!dialog.open)dialog.showModal();
   const box=$('detailGallery');box.innerHTML='';
   const album=groupAlbum(d.media);const cover=latestCover(d.media,album);
@@ -317,51 +322,79 @@ async function openDetail(eid){
   for(const m of album){
     if(selectedEntry!==eid||!dialog.open||detailRun!==loadingDetail)break;
     const wrapper=document.createElement('div');wrapper.className='media-item';
+    const isImage=isPhoto(m.display);
+    let displayUrl=null;
     try{
-      const isImage=isPhoto(m.display);
       const blob=await getBlob(ref(storage,photoPath(e,m.display.id)));
       if(selectedEntry!==eid||!dialog.open||detailRun!==loadingDetail)return;
-      const url=URL.createObjectURL(blob);mediaUrls.push(url);
-      const tag=document.createElement(isImage?'img':'video');tag.src=url;
+      displayUrl=URL.createObjectURL(blob);mediaUrls.push(displayUrl);
+      const tag=document.createElement(isImage?'img':'video');tag.src=displayUrl;
       if(!isImage){tag.controls=true;tag.preload='metadata'}
-      else{tag.alt=m.name;tag.tabIndex=0;tag.setAttribute('role','button');tag.setAttribute('aria-label',`Enlarge ${m.name}`);
-        tag.dataset.enlarge=m.id;albumPhotos.push({id:m.id,name:m.name,url,by:readable(m.by)});
-        if(cover?.id===m.id){tag.style.objectPosition=`${cover.x}% ${cover.y}%`;const hero=$('detailBody').querySelector('.detail-hero');if(hero){hero.src=url;hero.alt=`Cover photograph of ${e.title}`;}}
+      else{
+        tag.alt=`Photo added by ${readable(m.by)}`;tag.tabIndex=0;tag.setAttribute('role','button');tag.setAttribute('aria-label','Enlarge photo');
+        tag.dataset.enlarge=m.id;albumPhotos.push({id:m.id,url:displayUrl,by:readable(m.by)});
+        if(cover?.id===m.id){
+          const hero=$('detailBody').querySelector('.detail-hero');
+          const backdrop=$('detailBody').querySelector('.detail-hero-backdrop');
+          if(hero){hero.src=displayUrl;hero.alt=`Cover photograph of ${e.title}`;}
+          if(backdrop)backdrop.src=displayUrl;
+        }
       }
       wrapper.append(tag);
     }catch(err){const note=document.createElement('p');note.textContent='Private file unavailable';wrapper.append(note)}
-    const credit=document.createElement('span');credit.className='media-credit';credit.textContent=`Added by ${readable(m.by)} · ${m.name}`;wrapper.append(credit);
-    if(isPhoto(m.display)&&canEdit(e)){
-      const actions=document.createElement('div');actions.className='cover-actions';
-      const badge=document.createElement('span');badge.className='cover-badge';badge.textContent=activeAlbumCoverId===m.id?'✓ Current cover':'';actions.append(badge);
-      const set=document.createElement('button');set.type='button';set.dataset.setCover=m.id;set.textContent='Set as cover';actions.append(set);
-      if(activeAlbumCoverId===m.id){
-        for(const [axis,caption] of [['x','Left / right'],['y','Up / down']]){
-          const label=document.createElement('label'),range=document.createElement('input');
-          label.textContent=caption;range.type='range';range.min='0';range.max='100';range.value=String(cover?.[axis]??50);range.dataset.position=axis;range.dataset.coverId=m.id;
-          range.setAttribute('aria-label',`Cover crop position ${caption}`);label.append(range);actions.append(label);
-        }
-        const save=document.createElement('button');save.type='button';save.dataset.savePosition=m.id;save.textContent='Save position';actions.append(save);
+    const footer=document.createElement('div');footer.className='media-footer';
+    const credit=document.createElement('span');credit.className='media-credit';credit.textContent=`Added by ${readable(m.by)}`;footer.append(credit);
+    const canChooseCover=isImage&&canEdit(e);
+    // Permission to remove media is checked on every stored variant in onDetailClick.
+    const canRemove=m.by===account.uid||admin(e.familyId);
+    const canDownload=m.versioned&&m.original&&isPhoto(m.original);
+    if(canChooseCover||canRemove||canDownload){
+      const menu=document.createElement('details');menu.className='photo-menu';
+      const toggle=document.createElement('summary');toggle.setAttribute('aria-label','Photo Options');toggle.title='Photo Options';toggle.textContent='⋯';menu.append(toggle);
+      const actions=document.createElement('div');actions.className='photo-menu-list';
+      const action=(title,attr,value)=>{const b=document.createElement('button');b.type='button';b.textContent=title;b.dataset[attr]=value;actions.append(b)};
+      if(canChooseCover){
+        if(activeAlbumCoverId!==m.id)action('Set as Cover','setCover',m.id);
+        else{const badge=document.createElement('span');badge.className='photo-menu-status';badge.textContent='✓ Current Cover';actions.append(badge)}
+        action('Adjust Cover Position','adjustCover',m.id);
       }
-      wrapper.append(actions);
+      if(canDownload)action('Download Preserved Original','downloadOriginal',m.original.id);
+      if(canRemove)action(isImage?'Remove Photo':'Remove Video','removeMedia',m.id);
+      menu.append(actions);footer.append(menu);
     }
-    if(m.versioned&&m.original&&isPhoto(m.original)){
-      const download=document.createElement('button');download.type='button';download.className='text-link';download.dataset.downloadOriginal=m.original.id;
-      download.textContent='Download preserved original';download.style.margin='5px 7px';wrapper.append(download);
-    }
-    if(m.by===account.uid||admin(e.familyId)){
-      const remove=document.createElement('button');remove.className='media-remove';remove.dataset.removeMedia=m.id;remove.textContent='×';remove.setAttribute('aria-label','Remove media');wrapper.append(remove);
-    }
+    wrapper.append(footer);
     box.append(wrapper);
   }
   if(!album.length)box.innerHTML='<p class="historical-note">No uploaded media yet. Add the first photo or video.</p>';
-  if(!albumPhotos.length && cover?.id){const hero=$('detailBody').querySelector('.detail-hero');if(hero)hero.src=image(e.species);}
+  if(!albumPhotos.length && cover?.id){const hero=$('detailBody').querySelector('.detail-hero');const backdrop=$('detailBody').querySelector('.detail-hero-backdrop');if(hero)hero.src=image(e.species);if(backdrop)backdrop.src=image(e.species);}
 }
 
 function releaseMedia(){for(const url of mediaUrls)URL.revokeObjectURL(url);mediaUrls=[]}
+function updatePositionPreview(panel){
+  if(!panel)return;
+  const x=panel.querySelector('[data-position=x]')?.value??50;
+  const y=panel.querySelector('[data-position=y]')?.value??50;
+  const image=panel.querySelector('.cover-preview');if(image)image.style.objectPosition=`${x}% ${y}%`;
+}
 async function onDetailClick(ev){
   const e=entries.find(x=>x.id===selectedEntry);if(!e||!member(e.familyId))return;
   const photo=ev.target.closest('[data-enlarge]');if(photo){photoViewer.open(albumPhotos,photo.dataset.enlarge);return}
+  const adjust=ev.target.closest('[data-adjust-cover]');
+  if(adjust&&canEdit(e)){
+    const card=adjust.closest('.media-item');card.querySelector('.photo-menu')?.removeAttribute('open');
+    const existing=card.querySelector('.cover-position-panel');
+    if(existing){existing.remove();return}
+    document.querySelectorAll('.cover-position-panel').forEach(panel=>panel.remove());
+    const photo=card.querySelector('img[data-enlarge]');if(!photo)return;
+    const position=coverPositions.get(`${e.familyId}/${e.id}`);
+    const x=activeAlbumCoverId===adjust.dataset.adjustCover?position?.x??50:50;
+    const y=activeAlbumCoverId===adjust.dataset.adjustCover?position?.y??50:50;
+    const panel=document.createElement('div');panel.className='cover-position-panel';
+    panel.innerHTML=`<strong>Cover Crop Preview</strong><p>Drag the sliders to position the cropped timeline cover. The full photo above stays uncropped.</p><img class="cover-preview" alt="Live preview of cropped cover image"><div class="cover-sliders"><label>Left / Right <input type="range" min="0" max="100" value="${x}" data-position="x" aria-label="Cover Left / Right"></label><label>Up / Down <input type="range" min="0" max="100" value="${y}" data-position="y" aria-label="Cover Up / Down"></label></div><div class="cover-position-buttons"><button type="button" data-save-position="${adjust.dataset.adjustCover}">Save Position</button><button type="button" data-cancel-position>Cancel</button></div>`;
+    panel.querySelector('.cover-preview').src=photo.src;
+    card.append(panel);updatePositionPreview(panel);return;
+  }
+  if(ev.target.closest('[data-cancel-position]')){ev.target.closest('.cover-position-panel')?.remove();return}
   const btn=ev.target.closest('[data-download-original],[data-set-cover],[data-save-position],[data-remove-media],[data-remove-comment],[data-edit-comment],[data-review],#addAlbumMedia,#editDetail,#deleteDetail,#suggestCorrection');if(!btn)return;
   const base=doc(db,'families',e.familyId,'events',e.id);
   if(btn.dataset.downloadOriginal){
@@ -430,6 +463,9 @@ function hooks(){
     $('albumUploadDialog').close();await openDetail(e.id);await refreshCovers();tell('Family album updated.');
   })});
   $('detailGallery')?.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('[data-enlarge]')){ev.preventDefault();photoViewer.open(albumPhotos,ev.target.dataset.enlarge)}});
+  $('detailGallery').addEventListener('input',ev=>{if(ev.target.matches('[data-position]'))updatePositionPreview(ev.target.closest('.cover-position-panel'))});
+  document.addEventListener('click',ev=>{if(!ev.target.closest('.photo-menu'))document.querySelectorAll('.photo-menu[open]').forEach(menu=>menu.removeAttribute('open'))});
+  $('detailGallery').addEventListener('toggle',ev=>{if(ev.target.matches('.photo-menu')&&ev.target.open)document.querySelectorAll('.photo-menu[open]').forEach(menu=>{if(menu!==ev.target)menu.removeAttribute('open')})},true);
   $('detailDialog').addEventListener('click',e=>busyRun(()=>onDetailClick(e)));$('detailBody').addEventListener('submit',e=>busyRun(()=>addComment(e)));
   $('detailDialog').addEventListener('close',()=>{selectedEntry=null;loadingDetail++;photoViewer?.close();releaseMedia()});
   document.querySelectorAll('.close-dialog').forEach(btn=>btn.addEventListener('click',()=>btn.closest('dialog').close()));

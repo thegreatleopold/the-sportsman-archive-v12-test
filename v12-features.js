@@ -1,4 +1,4 @@
-// The Sportsman Archive V1.2 TEST — UI helpers, no direct database privileges.
+// The Sportsman Archive V1.2.1 TEST — UI helpers, no direct database privileges.
 import {parseVersion,groupAlbum,pickCoverId} from './v12-media.js';
 export {parseVersion,groupAlbum,pickCoverId};
 export function latestCover(rows, album) {
@@ -15,8 +15,8 @@ export function galleryControls() {
   const modal=document.getElementById('photoViewer');let items=[],index=0;
   const $=id=>document.getElementById(id);
   function draw(){const item=items[index];if(!item)return;
-    $('lightboxImage').src=item.url;$('lightboxImage').alt=item.name;
-    $('lightboxCaption').textContent=`${item.name} · Added by ${item.by}`;
+    $('lightboxImage').src=item.url;$('lightboxImage').alt='Expanded family photograph';
+    $('lightboxCaption').textContent=`Added by ${item.by}`;
     $('lightboxCount').textContent=`${index+1} of ${items.length}`;
     $('lightboxPrev').disabled=items.length<2;$('lightboxNext').disabled=items.length<2;
     $('lightboxImage').style.transform='';
