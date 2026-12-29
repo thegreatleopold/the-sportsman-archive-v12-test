@@ -78,7 +78,7 @@ color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:90vh;box-shadow:
 /* Retain the existing above-button placement; shift horizontally only when a
    phone viewport would otherwise clip the options menu. */
 .photo-menu-list{transform:translateX(var(--menu-shift-x,0px))}
-/* V1.2.2: Single-image elk banner with soft fade */
+/* V1.2.2: Seamless elk banner fade */
 .hero-image {
   background-image: none;
   background-color: #e8d8b9;
@@ -97,14 +97,16 @@ color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:90vh;box-shadow:
 
   -webkit-mask-image: linear-gradient(
     to right,
-    transparent 20%,
-    black 70%
+    transparent 0%,
+    transparent 55%,
+    black 85%
   );
 
   mask-image: linear-gradient(
     to right,
-    transparent 20%,
-    black 70%
+    transparent 0%,
+    transparent 55%,
+    black 85%
   );
 
   pointer-events: none;
