@@ -463,9 +463,20 @@ function hooks(){
     $('albumUploadDialog').close();await openDetail(e.id);await refreshCovers();tell('Family album updated.');
   })});
   $('detailGallery')?.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('[data-enlarge]')){ev.preventDefault();photoViewer.open(albumPhotos,ev.target.dataset.enlarge)}});
-  $('detailGallery').addEventListener('input',ev=>{if(ev.target.matches('[data-position]'))updatePositionPreview(ev.target.closest('.cover-position-panel'))});
+  $('detailBody').addEventListener('input',ev=>{
+  if(ev.target.matches('[data-position]')){
+    updatePositionPreview(ev.target.closest('.cover-position-panel'));
+  }
+});
   document.addEventListener('click',ev=>{if(!ev.target.closest('.photo-menu'))document.querySelectorAll('.photo-menu[open]').forEach(menu=>menu.removeAttribute('open'))});
-  $('detailGallery').addEventListener('toggle',ev=>{if(ev.target.matches('.photo-menu')&&ev.target.open)document.querySelectorAll('.photo-menu[open]').forEach(menu=>{if(menu!==ev.target)menu.removeAttribute('open')})},true);
+  $('detailBody').addEventListener('toggle',ev=>{
+  if(ev.target.matches('.photo-menu')&&ev.target.open){
+    document.querySelectorAll('.photo-menu[open]').forEach(menu=>{
+      if(menu!==ev.target)menu.removeAttribute('open');
+    });
+  }
+},true);
+
   $('detailDialog').addEventListener('click',e=>busyRun(()=>onDetailClick(e)));$('detailBody').addEventListener('submit',e=>busyRun(()=>addComment(e)));
   $('detailDialog').addEventListener('close',()=>{selectedEntry=null;loadingDetail++;photoViewer?.close();releaseMedia()});
   document.querySelectorAll('.close-dialog').forEach(btn=>btn.addEventListener('click',()=>btn.closest('dialog').close()));
