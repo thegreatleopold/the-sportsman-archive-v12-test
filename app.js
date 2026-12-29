@@ -1,5 +1,4 @@
-
-/* The Sportsman Archive v1.2.1 TEST — Google-authenticated, family-scoped Firestore + protected Firebase Storage. */
+/* The Sportsman Archive v1.2.2 TEST — Google-authenticated, family-scoped Firestore + protected Firebase Storage. */
 'use strict';
 import {firebaseConfig} from './firebase-config.js';
 import {processPhoto,encodeVersion,parseVersion,groupAlbum,pickCoverId} from './v12-media.js';
@@ -42,7 +41,6 @@ function renderUploadChoices(input,container){
   });
 }
 function markCoverLocally(e,cover){coverPositions.set(`${e.familyId}/${e.id}`,cover)}
-
 let account=null,groups=[],families=[],entries=[],hunters=[],identities={},family='all',view='home',selectedHunter=null,selectedEntry=null,editing=null,mediaUrls=[],busy=false;
 const group=fid=>groups.find(g=>g.id===fid);
 const member=fid=>!!group(fid);
@@ -368,7 +366,6 @@ async function openDetail(eid){
   if(!album.length)box.innerHTML='<p class="historical-note">No uploaded media yet. Add the first photo or video.</p>';
   if(!albumPhotos.length && cover?.id){const hero=$('detailBody').querySelector('.detail-hero');const backdrop=$('detailBody').querySelector('.detail-hero-backdrop');if(hero)hero.src=image(e.species);if(backdrop)backdrop.src=image(e.species);}
 }
-
 function releaseMedia(){for(const url of mediaUrls)URL.revokeObjectURL(url);mediaUrls=[]}
 function updatePositionPreview(panel){
   if(!panel)return;
@@ -469,14 +466,32 @@ function hooks(){
   }
 });
   document.addEventListener('click',ev=>{if(!ev.target.closest('.photo-menu'))document.querySelectorAll('.photo-menu[open]').forEach(menu=>menu.removeAttribute('open'))});
+  // Keep photo options next to their original trigger, but fit within the visible
+  // viewport on iPhone (including either column of the two-column gallery).
+  function keepPhotoMenuInViewport(menu){
+    if(!menu?.open)return;
+    const list=menu.querySelector('.photo-menu-list');if(!list)return;
+    list.style.removeProperty('--menu-shift-x');
+    const viewport=window.visualViewport;
+    const left=viewport?.offsetLeft??0;
+    const right=left+(viewport?.width??window.innerWidth);
+    const margin=8;
+    const bounds=list.getBoundingClientRect();
+    const shift=Math.max(left+margin-bounds.left,Math.min(0,right-margin-bounds.right));
+    list.style.setProperty('--menu-shift-x',`${Math.round(shift)}px`);
+  }
+  const fitOpenPhotoMenus=()=>document.querySelectorAll('.photo-menu[open]').forEach(keepPhotoMenuInViewport);
+  window.addEventListener('resize',fitOpenPhotoMenus);
+  window.visualViewport?.addEventListener('resize',fitOpenPhotoMenus);
+  window.visualViewport?.addEventListener('scroll',fitOpenPhotoMenus);
   $('detailBody').addEventListener('toggle',ev=>{
   if(ev.target.matches('.photo-menu')&&ev.target.open){
+    requestAnimationFrame(()=>keepPhotoMenuInViewport(ev.target));
     document.querySelectorAll('.photo-menu[open]').forEach(menu=>{
       if(menu!==ev.target)menu.removeAttribute('open');
     });
   }
 },true);
-
   $('detailDialog').addEventListener('click',e=>busyRun(()=>onDetailClick(e)));$('detailBody').addEventListener('submit',e=>busyRun(()=>addComment(e)));
   $('detailDialog').addEventListener('close',()=>{selectedEntry=null;loadingDetail++;photoViewer?.close();releaseMedia()});
   document.querySelectorAll('.close-dialog').forEach(btn=>btn.addEventListener('click',()=>btn.closest('dialog').close()));
