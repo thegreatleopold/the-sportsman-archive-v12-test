@@ -1,11 +1,11 @@
-/* The Sportsman Archive v1.2.2 TEST — Google-authenticated, family-scoped Firestore + protected Firebase Storage. */
+/* The Sportsman Archive v1.2.3 TEST — Google-authenticated, family-scoped Firestore + protected Firebase Storage. */
 'use strict';
-import {firebaseConfig} from './firebase-config.js';
-import {processPhoto,encodeVersion,parseVersion,groupAlbum,pickCoverId} from './v12-media.js';
-import {latestCover,markerFile,galleryControls} from './v12-features.js';
+import {firebaseConfig} from './firebase-config.js?v=1.2.3';
+import {processPhoto,encodeVersion,parseVersion,groupAlbum,pickCoverId} from './v12-media.js?v=1.2.3';
+import {latestCover,markerFile,galleryControls} from './v12-features.js?v=1.2.3';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import {getFirestore,doc,collection,collectionGroup,getDoc,getDocs,setDoc,addDoc,deleteDoc,updateDoc,writeBatch,runTransaction,serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import {getFirestore,doc,collection,collectionGroup,getDoc,getDocs,setDoc,addDoc,deleteDoc,updateDoc,writeBatch,runTransaction,serverTimestamp,deleteField,Timestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import {getStorage,ref,uploadBytes,getBlob,deleteObject} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js';
 const $=id=>document.getElementById(id);
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,7 +13,7 @@ const lines=s=>safe(s).replace(/\n/g,'<br>');
 const stamp=()=>new Date().toISOString();
 const safeURL=s=>{try{const url=new URL(s);return url.protocol==='https:'&&url.hostname.includes('.')}catch{return false}};
 const typeName=t=>({harvest:'Harvest',trip:'Hunting Trip',memory:'Hunting Memory'})[t]||'Memory';
-const image=s=>`assets/${['deer','elk','duck','goose','pheasant'].includes(String(s).toLowerCase())?String(s).toLowerCase():'elk'}.webp`;
+const image=s=>`assets/${['deer','elk','duck','goose','pheasant'].includes(String(s).toLowerCase())?String(s).toLowerCase():'elk'}.webp?v=1.2.3`;
 const empty=(title,detail)=>`<div class="empty-state"><strong>${safe(title)}</strong><p>${safe(detail)}</p></div>`;
 const opts=(select,values,preserve)=>{select.innerHTML=values.map(v=>`<option value="${safe(v.value)}">${safe(v.label)}</option>`).join('');if(values.some(v=>v.value===preserve))select.value=preserve};
 const yearsort=rows=>[...rows].sort((a,b)=>b.year-a.year||b.month-a.month||b.day-a.day);
@@ -201,7 +201,14 @@ function openForm(editId){
   opts($('entryFamily'),[{value:'',label:'Choose a family…'},...groups.map(g=>({value:g.id,label:g.name}))],e?.familyId||(groups.length===1?groups[0].id:''));
   $('entryFamily').disabled=!!e;formSpecies(e?.species);formHunters(e?.hunter);
   if(e){for(const [key,v] of Object.entries({Type:e.type,Title:e.title,Year:e.year,Month:e.month||'',Day:e.day||'',Location:e.location,Time:e.time,Score:e.score,Others:(e.otherHunters||[]).join(', '),Story:e.story,Links:(e.links||[]).join('\n')}))$('entry'+key).value=v}
-  $('preserveOriginal').checked=false;$('mediaStatus').textContent='Optimized by default; videos and existing attachments remain unchanged.';$('entryDialog').showModal();
+  $('entryAnimalSex').value=e?.type==='harvest'&&['Male','Female'].includes(e.animalSex)?e.animalSex:'';syncAnimalSexVisibility();
+$('preserveOriginal').checked=false;$('mediaStatus').textContent='Optimized by default; videos and existing attachments remain unchanged.';$('entryDialog').showModal();
+}
+function syncAnimalSexVisibility(){
+  const harvest=$('entryType').value==='harvest';
+  $('animalSexField').classList.toggle('hidden',!harvest);
+  $('entryAnimalSex').disabled=!harvest;
+  if(!harvest)$('entryAnimalSex').value='';
 }
 const validDate=(year,month,day)=>!day||!!month&&new Date(year,month-1,day).getFullYear()===year&&new Date(year,month-1,day).getMonth()===month-1&&new Date(year,month-1,day).getDate()===day;
 function validateFiles(files){const fs=[...files];if(fs.length>12||fs.some(f=>f.size>104857600||f.size===0||!(f.type.startsWith('image/')||f.type.startsWith('video/'))))throw Error('Choose up to 12 images/videos at once, each between 1 byte and 100 MB.');return fs}
@@ -272,11 +279,15 @@ async function saveEntry(ev){
   if(links.length>20||links.some(s=>!safeURL(s)))throw Error('Use up to 20 valid HTTPS video links.');
   const files=validateFiles($('entryMedia').files);
   const fields={familyId:fid,species,type:$('entryType').value,hunter,title:$('entryTitle').value.trim(),year,month,day,location:$('entryLocation').value.trim(),time:$('entryTime').value,score:$('entryScore').value.trim(),otherHunters:$('entryOthers').value.split(',').map(s=>s.trim()).filter(Boolean).slice(0,15),story:$('entryStory').value.trim(),links,updatedAt:serverTimestamp()};
-  if(!fields.title)throw Error('A title is required.');
+  const animalSex=$('entryType').value==='harvest'?$('entryAnimalSex').value:'';
+if(animalSex&&!['Male','Female'].includes(animalSex))throw Error('Choose Not Specified, Male, or Female.');
+if(animalSex)fields.animalSex=animalSex;
+if(!fields.title)throw Error('A title is required.');
   let e=editing?entries.find(e=>e.id===editing):null;
   if(e){
     if(!canEdit(e)||e.familyId!==fid)throw Error('The family of an existing memory cannot change.');
-    const batch=writeBatch(db);batch.set(doc(collection(db,'families',fid,'events',e.id,'revisions')),{by:account.uid,at:serverTimestamp(),old:{title:e.title,year:e.year,month:e.month,day:e.day,story:e.story}});batch.update(doc(db,'families',fid,'events',e.id),fields);await batch.commit();
+    if(!animalSex&&Object.prototype.hasOwnProperty.call(e,'animalSex'))fields.animalSex=deleteField();
+const batch=writeBatch(db);batch.set(doc(collection(db,'families',fid,'events',e.id,'revisions')),{by:account.uid,at:serverTimestamp(),old:{title:e.title,year:e.year,month:e.month,day:e.day,story:e.story}});batch.update(doc(db,'families',fid,'events',e.id),fields);await batch.commit();
   }else{
     const eventRef=doc(collection(db,'families',fid,'events'));e={id:eventRef.id,...fields,uploader:account.uid};await setDoc(eventRef,{...fields,uploader:account.uid,createdAt:serverTimestamp(),deleted:false});
   }
@@ -301,7 +312,7 @@ async function detailData(e){
 }
 // Compact facts show only recorded fields; no AI or derived summaries.
 function detailFacts(e){
-  const fields=[['Hunter',hunterName(e)],['Type',typeName(e.type)],['Species',e.species],['Date',labelDate(e)],['Location',e.location],['Time',e.time],['Score',e.score]];
+  const fields=[['Hunter',hunterName(e)],['Type',typeName(e.type)],['Species',e.species],...(e.type==='harvest'?[['Animal Sex',['Male','Female'].includes(e.animalSex)?e.animalSex:'Not Specified']]:[]),['Date',labelDate(e)],['Location',e.location],['Time',e.time],['Score',e.score]];
   return fields.filter(([,v])=>v!==null&&v!==undefined&&String(v).trim()).map(([label,v])=>`<span class="detail-fact"><strong>${safe(label)}:</strong> ${safe(v)}</span>`).join('');
 }
 function when(d){if(!d)return '';if(typeof d==='string')return d.slice(0,10);return d.toDate?.().toLocaleDateString()||''}
@@ -311,7 +322,7 @@ async function openDetail(eid){
   const d=await detailData(e),editable=canEdit(e);
   if(selectedEntry!==eid||detailRun!==loadingDetail)return;
   const links=(e.links||[]).filter(safeURL);
-  $('detailBody').innerHTML=`<div class="detail-hero-frame"><img class="detail-hero-backdrop" aria-hidden="true" alt="" src="${image(e.species)}"><img class="detail-hero" src="${image(e.species)}" alt="Traditional ${safe(e.species)} illustration"></div><div class="detail-meta"><svg aria-hidden="true" class="detail-meta-symbol decorative-star" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"><path d="M16 3v26M3 16h26M6.8 6.8l18.4 18.4M25.2 6.8L6.8 25.2"/></g><circle cx="16" cy="16" fill="currentColor" r="3"/></svg>${detailFacts(e)} </div>${(e.otherHunters||[]).length?`<p class="historical-note">Also present: ${safe(e.otherHunters.join(', '))}</p>`:''}<section class="detail-section"><span class="eyebrow">ORIGINAL STORY</span><h3>The memory</h3><p>${lines(e.story||'This story has not been recorded yet.')}</p><span class="historical-note">Added by ${safe(readable(e.uploader))}. ${editable?'You can edit the original record.':'Suggest a correction for historical details.'}</span></section><section class="detail-section"><span class="eyebrow">THE FAMILY ALBUM</span><h3>Photos & videos</h3><div id="detailGallery" class="media-gallery"><p class="historical-note">Loading private album…</p></div>${links.length?`<p class="historical-note">External video links (may be visible to anyone with access on the external site):</p>${links.map(link=>`<p><a target="_blank" rel="noopener noreferrer" href="${safe(link)}">${safe(link)} ↗</a></p>`).join('')}`:''}<div class="detail-tools"><button class="btn btn-outline" id="addAlbumMedia">＋ Contribute Photos / Videos</button></div></section><section class="detail-section"><span class="eyebrow">SHARED RECOLLECTIONS</span><h3>Family memories</h3>${d.comments.map(c=>`<div class="comment"><strong>${safe(readable(c.by))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${c.by===account.uid||admin(e.familyId)?`<button class="text-link" data-edit-comment="${safe(c.id)}">Edit Recollection</button> <button class="text-link" data-remove-comment="${safe(c.id)}">Remove Contribution</button>`:''}</div>`).join('')||'<p class="historical-note">No family memories added yet.</p>'}<form class="detail-form" id="commentForm"><label for="newComment">Add a memory or recollection</label><textarea id="newComment" required maxlength="1800" rows="2"></textarea><button type="submit" class="btn btn-forest">Add Family Memory</button></form></section><section class="detail-section"><span class="eyebrow">KEEPING THE RECORD ACCURATE</span><h3>Record details</h3><div class="detail-tools">${editable?`<button class="btn btn-outline" id="editDetail">Edit Original Record</button><button class="btn btn-outline" id="deleteDetail">Move to Family Trash</button>`:`<button class="btn btn-outline" id="suggestCorrection">Suggest a Correction</button>`}</div>${d.corrections.map(c=>`<div class="correction"><strong>${safe(readable(c.by))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${editable&&!c.reviewed?`<button class="text-link" data-review="${safe(c.id)}">Mark Reviewed</button>`:c.reviewed?'<small>Reviewed</small>':''}</div>`).join('')}</section>`;
+  $('detailBody').innerHTML=`<div class="detail-hero-frame"><img class="detail-hero-backdrop" aria-hidden="true" alt="" src="${image(e.species)}"><img class="detail-hero" src="${image(e.species)}" alt="Traditional ${safe(e.species)} illustration"></div><div class="detail-meta"><svg aria-hidden="true" class="detail-meta-symbol decorative-star" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"><path d="M16 3v26M3 16h26M6.8 6.8l18.4 18.4M25.2 6.8L6.8 25.2"/></g><circle cx="16" cy="16" fill="currentColor" r="3"/></svg>${detailFacts(e)} </div>${(e.otherHunters||[]).length?`<p class="historical-note">Also present: ${safe(e.otherHunters.join(', '))}</p>`:''}<section class="detail-section"><span class="eyebrow">ORIGINAL STORY</span><h3>The memory</h3><p>${lines(e.story||'This story has not been recorded yet.')}</p><span class="historical-note">Added by ${safe(readable(e.uploader))}. ${editable?'You can edit the original record.':'Suggest a correction for historical details.'}</span></section><section class="detail-section"><span class="eyebrow">THE FAMILY ALBUM</span><h3>Photos & videos</h3><div id="detailGallery" class="media-gallery"><p class="historical-note">Loading private album…</p></div>${links.length?`<p class="historical-note">External video links (may be visible to anyone with access on the external site):</p>${links.map(link=>`<p><a target="_blank" rel="noopener noreferrer" href="${safe(link)}">${safe(link)} ↗</a></p>`).join('')}`:''}<div class="detail-tools"><button class="btn btn-contribute" id="addAlbumMedia">Contribute Photos / Videos</button></div></section><section class="detail-section"><span class="eyebrow">SHARED RECOLLECTIONS</span><h3>Family memories</h3>${d.comments.map(c=>`<div class="comment"><strong>${safe(readable(c.by))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${c.by===account.uid||admin(e.familyId)?`<button class="text-link" data-edit-comment="${safe(c.id)}">Edit Recollection</button> <button class="text-link" data-remove-comment="${safe(c.id)}">Remove Contribution</button>`:''}</div>`).join('')||'<p class="historical-note">No family memories added yet.</p>'}<form class="detail-form" id="commentForm"><label for="newComment">Add a memory or recollection</label><textarea id="newComment" required maxlength="1800" rows="2"></textarea><button type="submit" class="btn btn-forest">Add Family Memory</button></form></section><section class="detail-section"><span class="eyebrow">KEEPING THE RECORD ACCURATE</span><h3>Record details</h3><div class="detail-tools">${editable?`<button class="btn btn-outline" id="editDetail">Edit Original Record</button><button class="btn btn-outline" id="deleteDetail">Move to Family Trash</button>`:`<button class="btn btn-outline" id="suggestCorrection">Suggest a Correction</button>`}</div>${d.corrections.map(c=>`<div class="correction"><strong>${safe(readable(c.by))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${editable&&!c.reviewed?`<button class="text-link" data-review="${safe(c.id)}">Mark Reviewed</button>`:c.reviewed?'<small>Reviewed</small>':''}</div>`).join('')}</section>`;
   if(!dialog.open)dialog.showModal();
   const box=$('detailGallery');box.innerHTML='';
   const album=groupAlbum(d.media);const cover=latestCover(d.media,album);
@@ -447,7 +458,8 @@ function hooks(){
   $('familySelect').addEventListener('change',e=>chooseFamily(e.target.value));$('manageFamilies').addEventListener('click',()=>{$('familyDialog').showModal();busyRun(renderFamilies)});$('addTop').addEventListener('click',()=>openForm());$('addSpecies').addEventListener('click',()=>busyRun(addSpecies));$('aboutBtn').addEventListener('click',()=>$('aboutDialog').showModal());
   $('familyRoster').addEventListener('click',e=>busyRun(async()=>{const remove=e.target.closest('[data-remove-member]'),restore=e.target.closest('[data-restore]');if(remove){const [fid,uid]=remove.dataset.removeMember.split('/');if(!admin(fid)||!confirm('Revoke this relative\'s access to the family archive?'))return;await deleteDoc(doc(db,'families',fid,'members',uid));await renderFamilies();tell('Membership revoked.')}else if(restore)await restoreTrash(restore.dataset.restore)}));
   $('createFamilyForm').addEventListener('submit',e=>busyRun(()=>makeFamily(e)));$('inviteFamilyForm').addEventListener('submit',e=>busyRun(()=>invite(e)));$('joinFamilyForm').addEventListener('submit',e=>busyRun(()=>joinFamily(e)));
-  $('entryFamily').addEventListener('change',()=>formSpecies());$('entryHunter').addEventListener('change',()=>{if($('entryHunter').value==='__new__')busyRun(addHunter)});$('entryForm').addEventListener('submit',e=>busyRun(()=>saveEntry(e)));
+  $('entryType').addEventListener('change',syncAnimalSexVisibility);
+$('entryFamily').addEventListener('change',()=>formSpecies());$('entryHunter').addEventListener('change',()=>{if($('entryHunter').value==='__new__')busyRun(addHunter)});$('entryForm').addEventListener('submit',e=>busyRun(()=>saveEntry(e)));
   ['speciesFilter','hunterFilter','typeFilter'].forEach(k=>$(k).addEventListener('change',renderTimeline));$('yearFilter').addEventListener('input',renderTimeline);$('clearFilters').addEventListener('click',()=>{$('speciesFilter').value='all';$('hunterFilter').value='all';$('typeFilter').value='all';$('yearFilter').value='';renderTimeline()});
   photoViewer=galleryControls();
   $('entryMedia').addEventListener('change',()=>renderUploadChoices($('entryMedia'),'uploadCoverChoices'));

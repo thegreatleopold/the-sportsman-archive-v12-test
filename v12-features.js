@@ -1,5 +1,5 @@
 // The Sportsman Archive V1.2.1 TEST — UI helpers, no direct database privileges.
-import {parseVersion,groupAlbum,pickCoverId} from './v12-media.js';
+import {parseVersion,groupAlbum,pickCoverId} from './v12-media.js?v=1.2.3';
 export {parseVersion,groupAlbum,pickCoverId};
 export function latestCover(rows, album) {
   const markers=rows.filter(x=>parseVersion(x)?.kind==='cover').sort((a,b)=> {
