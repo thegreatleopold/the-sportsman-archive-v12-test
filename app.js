@@ -1,8 +1,8 @@
 /* The Sportsman Archive v1.2.3 TEST — Google-authenticated, family-scoped Firestore + protected Firebase Storage. */
 'use strict';
-import {firebaseConfig} from './firebase-config.js?v=1.2.3';
-import {processPhoto,encodeVersion,parseVersion,groupAlbum,pickCoverId} from './v12-media.js?v=1.2.3';
-import {latestCover,markerFile,galleryControls} from './v12-features.js?v=1.2.3';
+import {firebaseConfig} from './firebase-config.js?v=1.3';
+import {processPhoto,encodeVersion,parseVersion,groupAlbum,pickCoverId} from './v12-media.js?v=1.3';
+import {latestCover,markerFile,galleryControls} from './v12-features.js?v=1.3';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import {getFirestore,doc,collection,collectionGroup,getDoc,getDocs,setDoc,addDoc,deleteDoc,updateDoc,writeBatch,runTransaction,serverTimestamp,deleteField,Timestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
@@ -13,7 +13,8 @@ const lines=s=>safe(s).replace(/\n/g,'<br>');
 const stamp=()=>new Date().toISOString();
 const safeURL=s=>{try{const url=new URL(s);return url.protocol==='https:'&&url.hostname.includes('.')}catch{return false}};
 const typeName=t=>({harvest:'Harvest',trip:'Hunting Trip',memory:'Hunting Memory'})[t]||'Memory';
-const image=s=>`assets/${['deer','elk','duck','goose','pheasant'].includes(String(s).toLowerCase())?String(s).toLowerCase():'elk'}.webp?v=1.2.3`;
+// Only the supplied approved elk artwork is bundled; never show a broken image.
+const image=s=>'assets/elk-banner.webp?v=1.3';
 const empty=(title,detail)=>`<div class="empty-state"><strong>${safe(title)}</strong><p>${safe(detail)}</p></div>`;
 const opts=(select,values,preserve)=>{select.innerHTML=values.map(v=>`<option value="${safe(v.value)}">${safe(v.label)}</option>`).join('');if(values.some(v=>v.value===preserve))select.value=preserve};
 const yearsort=rows=>[...rows].sort((a,b)=>b.year-a.year||b.month-a.month||b.day-a.day);
@@ -41,22 +42,22 @@ function renderUploadChoices(input,container){
   });
 }
 function markCoverLocally(e,cover){coverPositions.set(`${e.familyId}/${e.id}`,cover)}
-let account=null,groups=[],families=[],entries=[],hunters=[],identities={},family='all',view='home',selectedHunter=null,selectedEntry=null,editing=null,mediaUrls=[],busy=false;
+let account=null,groups=[],families=[],entries=[],hunters=[],identities={},family=null,view='home',selectedHunter=null,selectedEntry=null,editing=null,mediaUrls=[],busy=false;
 const group=fid=>groups.find(g=>g.id===fid);
 const member=fid=>!!group(fid);
 const admin=fid=>group(fid)?.role==='admin';
 const canEdit=e=>e.uploader===account?.uid||admin(e.familyId);
 const hunterName=e=>hunters.find(h=>h.id===e.hunter&&h.familyId===e.familyId)?.name||'Unknown hunter';
-const readable=uid=>uid===account?.uid?account.displayName||account.email:identities[uid]||'Family member';
-const scoped=()=>entries.filter(e=>!e.deleted&&(family==='all'||e.familyId===family));
-const shownHunters=()=>hunters.filter(h=>(family==='all'||h.familyId===family));
-const speciesList=()=>[...new Set(families.filter(f=>family==='all'||f.id===family).flatMap(f=>f.species||[]))];
+const readable=(uid,fid)=>identities[fid]?.[uid]||'Family member';
+const scoped=()=>entries.filter(e=>!e.deleted&&e.familyId===family);
+const shownHunters=()=>hunters.filter(h=>h.familyId===family);
+const speciesList=()=>[...(group(family)?.species||[])];
 const hKey=h=>`${h.familyId}/${h.id}`;
 const tell=t=>{const box=$('toast');box.textContent=t;box.classList.add('show');setTimeout(()=>box.classList.remove('show'),4500)};
 const errorMsg=e=>({ 'auth/popup-blocked':'Your browser blocked the sign-in popup. Trying redirect sign-in.','auth/unauthorized-domain':'Add this website domain to Firebase Authentication authorized domains.','permission-denied':'Access denied. Check your family membership and deployed Firebase security rules.','storage/unauthorized':'Cloud album access denied by family privacy rules.' })[e.code]||e.message||String(e);
 const respond=e=>{console.error(e);tell(errorMsg(e))};
 function busyRun(fn){if(busy)return;busy=true;Promise.resolve().then(fn).catch(respond).finally(()=>busy=false)}
-function setView(next){view=next;document.querySelectorAll('.view').forEach(node=>node.classList.toggle('hidden',node.id!==next+'View'));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===next));render();document.querySelector('.context-bar').scrollIntoView({behavior:'smooth',block:'start'})}
+function setView(next){if(!['home','timeline','hunters','family'].includes(next))return;view=next;if(next==='family')busyRun(renderFamilies);document.querySelectorAll('.view').forEach(node=>node.classList.toggle('hidden',node.id!==next+'View'));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===next));render();document.querySelector('.context-bar').scrollIntoView({behavior:'smooth',block:'start'})}
 function closeDialogs(){document.querySelectorAll('dialog[open]').forEach(d=>d.close())}
 async function reload(){
   if(!account)return;
@@ -72,25 +73,27 @@ async function reload(){
     }catch(e){console.warn('Inaccessible or revoked family',row.id,e.code)}
   }
   groups=next;families=next.map(({role,...f})=>f);
-  if(family!=='all'&&!member(family))family=groups.length===1?groups[0].id:'all';
-  if(family==='all'&&groups.length===1)family=groups[0].id;
+  // The remembered family is tied to this signed-in account and revalidated against actual membership.
+  const stored=localStorage.getItem(`tsa-v13-family:${account.uid}`);
+  if(!member(family))family=groups.find(g=>g.id===stored)?.id||groups[0]?.id||null;
+  if(family)localStorage.setItem(`tsa-v13-family:${account.uid}`,family);
   const perFamily=await Promise.all(groups.map(async g=>{
     const [e,h,m]=await Promise.all([getDocs(collection(db,'families',g.id,'events')),getDocs(collection(db,'families',g.id,'hunters')),getDocs(collection(db,'families',g.id,'members'))]);
     return {e:e.docs.map(d=>({id:d.id,...d.data()})),h:h.docs.map(d=>({id:d.id,familyId:g.id,...d.data()})),m:m.docs.map(d=>({uid:d.id,...d.data()}))};
   }));
-  entries=perFamily.flatMap(x=>x.e);hunters=perFamily.flatMap(x=>x.h);identities=Object.fromEntries(perFamily.flatMap(x=>x.m).map(m=>[m.uid,m.email]));
+  entries=perFamily.flatMap(x=>x.e);hunters=perFamily.flatMap(x=>x.h);
+  identities=Object.fromEntries(groups.map((g,i)=>[g.id,Object.fromEntries(perFamily[i].m.map(m=>[m.uid,m.displayName?.trim()||'Family member']))]));
   render();
 }
 function render(){
-  const fChoices=[...(groups.length>1?[{value:'all',label:'All my families'}]:[]),...groups.map(g=>({value:g.id,label:g.name}))];
+  const fChoices=groups.length?groups.map(g=>({value:g.id,label:g.name})):[{value:'',label:'No family selected'}];
   opts($('familySelect'),fChoices,family);
-  const scope=family==='all'?'your families':group(family)?.name||'your family archive';
+  const scope=group(family)?.name||'your family archive';
   $('contextHeading').textContent=`Welcome to ${scope}.`;
   $('contextSub').textContent=groups.length?'Only events from families you belong to are shown.':'Create a family or join with an invitation to begin.';
-  $('sessionName').textContent=account?.displayName||account?.email||'SIGN IN REQUIRED';
-  $('addTop').disabled=!groups.length;
-  $('addSpecies').classList.toggle('hidden',family==='all'||!admin(family));
-  renderHome();renderFilters();renderTimeline();renderHunters();void refreshCovers();
+  $('addTop').disabled=!member(family);
+  $('addSpecies').classList.toggle('hidden',!admin(family));
+  renderHome();renderFilters();renderTimeline();renderHunters();renderFamilySummary();void refreshCovers();
 }
 function card(e){return `<article class="entry-card"><button class="entry-photo" data-open="${safe(e.id)}" aria-label="Open ${safe(e.title)}"><img data-cover-image="${safe(e.familyId)}/${safe(e.id)}" src="${image(e.species)}" alt="${safe(e.species)} artwork" loading="lazy"><span class="photo-label">${safe(typeName(e.type))}</span></button><div class="entry-card-body"><span class="entry-meta">${safe(labelDate(e))} · ${safe(group(e.familyId)?.name)}</span><h3>${safe(e.title)}</h3><p>${safe(hunterName(e))} · ${safe(e.species)}</p><div class="entry-bottom"><span>${safe(typeName(e.type))}</span><button class="text-link" data-open="${safe(e.id)}">Open Memory & Album ↗</button></div></div></article>`}
 async function refreshCovers(){
@@ -143,16 +146,42 @@ function renderHunters(){
   const all=yearsort(scoped().filter(e=>e.familyId===h.familyId&&e.hunter===h.id));panel.classList.remove('hidden');
   panel.innerHTML=`<span class="eyebrow">SPORTSMAN HISTORY · ALL SPECIES</span><h2>${safe(h.name)}'s sportsman history</h2><p class="historical-note">${safe(group(h.familyId)?.name)} · This hunter does not need a sign-in account.</p><div class="detail-tools"><button class="btn btn-outline" id="hunterAll">Full Sportsman History</button><button class="btn btn-outline" id="hunterHarvests">Harvests Only</button></div><div class="entry-list" id="hunterEntryList">${all.map(card).join('')||empty('No entries','Add a memory to begin this history.')}</div>`;
 }
-function chooseFamily(fid){if(fid!=='all'&&!member(fid))return;family=fid;selectedHunter=null;render()}
+function chooseFamily(fid){if(!member(fid))return;family=fid;localStorage.setItem(`tsa-v13-family:${account.uid}`,fid);selectedHunter=null;selectedEntry=null;closeDialogs();$('yearFilter').value='';$('typeFilter').value='all';render();if(view==='family')busyRun(renderFamilies)}
+function renderFamilySummary(){
+  const g=group(family),own=!!g&&admin(g.id);
+  $('familySettingsDetails').innerHTML=g?`<div class="correction"><strong>${safe(g.name)}</strong> · ${own?'Administrator':'Member'}<p>Animal timelines: ${safe((g.species||[]).join(', ')||'None yet')}</p>${own?'<form class="detail-form" id="renameFamilyForm"><label for="renameFamilyName">Family name</label><input id="renameFamilyName" maxlength="70" required value="${safe(g.name)}"><button class="btn btn-forest" type="submit">Update Family Name</button></form><div class="detail-tools"><button class="btn btn-outline" id="settingsAddSpecies" type="button">Add Animal Timeline</button><button class="btn btn-outline" id="settingsRestore" type="button">Restore Deleted Record</button></div>':''}</div>`:empty('No family selected','Create or join a private family below.');
+  $('inviteSection').classList.toggle('hidden',!own);
+  opts($('inviteFamily'),own?[{value:g.id,label:g.name}]:[],family);
+}
+function familyTab(name){
+  for(const tab of document.querySelectorAll('[data-family-tab]')){const active=tab.dataset.familyTab===name;tab.classList.toggle('active',active);tab.setAttribute('aria-selected',String(active));}
+  for(const section of ['members','invitations','settings'])$('family'+section[0].toUpperCase()+section.slice(1)).classList.toggle('hidden',section!==name);
+}
 async function renderFamilies(){
-  $('familyRoster').innerHTML=groups.length?`<p class="historical-note">Your private family groups:</p>${groups.map(g=>`<div class="correction"><strong>${safe(g.name)}</strong><small> · ${safe(g.role)}</small><p>${safe((g.species||[]).join(', ')||'No animal timelines yet')}</p></div>`).join('')}`:empty('No families yet','Create a group or use a private invitation code.');
-  const own=groups.filter(g=>admin(g.id));$('inviteSection').classList.toggle('hidden',!own.length);
-  opts($('inviteFamily'),own.map(g=>({value:g.id,label:g.name})),$('inviteFamily').value);
-  const members=await Promise.all(groups.map(async g=>{
-    const list=await getDocs(collection(db,'families',g.id,'members'));
-    return `<section class="detail-section"><h3>${safe(g.name)} · Members</h3>${list.docs.map(m=>`<div class="correction"><strong>${safe(m.data().email)}</strong> · ${safe(m.data().role)}${admin(g.id)&&m.id!==g.ownerUid?` <button type="button" class="text-link" data-remove-member="${safe(g.id)}/${safe(m.id)}">Remove Membership</button>`:''}</div>`).join('')}${admin(g.id)?`<button type="button" class="text-link" data-restore="${safe(g.id)}">Restore a Deleted Record</button>`:''}</section>`;
-  }));
-  $('familyRoster').insertAdjacentHTML('beforeend',members.join(''));
+  const g=group(family);renderFamilySummary();
+  if(!g){$('familyRoster').innerHTML=empty('No family selected','Create or join a family under Settings or Invitations.');return}
+  const fid=g.id,listedFamily=fid;
+  const list=await getDocs(collection(db,'families',fid,'members'));
+  if(family!==listedFamily)return;
+  $('familyRoster').innerHTML=list.docs.map(m=>{
+    const label=m.data().displayName?.trim()||'Family member';
+    const isAdmin=admin(fid);
+    return `<article class="family-member"><div><strong>${safe(label)}</strong><small>${safe(m.data().role)}</small>${isAdmin?`<small class="member-email">Account: ${safe(m.data().email||'unknown')}</small>`:''}</div>${isAdmin?`<form class="member-name-form" data-member-name="${safe(m.id)}"><label>Family display name<input maxlength="75" required value="${safe(m.data().displayName||'')}" placeholder="e.g. Uncle Bob" aria-label="Display name for ${safe(m.data().email||label)}"></label><button class="btn btn-outline" type="submit">Save Name</button></form>`:''}${isAdmin&&m.id!==g.ownerUid?`<button type="button" class="text-link" data-remove-member="${safe(fid)}/${safe(m.id)}">Remove Membership</button>`:''}</article>`;
+  }).join('')||empty('No members','Your family does not have members yet.');
+}
+async function saveMemberName(ev){
+  const form=ev.target.closest('[data-member-name]');if(!form)return;
+  ev.preventDefault();const uid=form.dataset.memberName,fid=family;
+  if(!admin(fid))throw Error('Only family administrators can manage contributor names.');
+  const displayName=form.querySelector('input').value.trim();
+  if(displayName.length<1||displayName.length>75)throw Error('Choose a display name of 1 to 75 characters.');
+  await updateDoc(doc(db,'families',fid,'members',uid),{displayName});
+  await reload();if(view==='family')await renderFamilies();tell('Family display name saved.');
+}
+async function renameFamily(ev){
+  ev.preventDefault();if(!admin(family))return;
+  const name=$('renameFamilyName').value.trim();if(!name||name.length>70)throw Error('Family name must be 1 to 70 characters.');
+  await updateDoc(doc(db,'families',family),{name});await reload();await renderFamilies();tell('Family name updated.');
 }
 async function makeFamily(ev){
   ev.preventDefault();const name=$('newFamilyName').value.trim();if(!name)return;
@@ -160,7 +189,7 @@ async function makeFamily(ev){
   batch.set(f,{name,ownerUid:account.uid,species:['Deer'],createdAt:serverTimestamp()});
   batch.set(doc(db,'families',f.id,'members',account.uid),{uid:account.uid,email:account.email.toLowerCase(),role:'admin',joinedAt:serverTimestamp(),inviteCode:''});
   batch.set(doc(db,'users',account.uid,'familyRefs',f.id),{familyId:f.id});
-  await batch.commit();$('newFamilyName').value='';await reload();await renderFamilies();tell(`${name} is ready. You're its administrator.`);
+  await batch.commit();$('newFamilyName').value='';family=f.id;await reload();await renderFamilies();familyTab('members');tell(`${name} is ready. You're its administrator.`);
 }
 async function invite(ev){
   ev.preventDefault();const fid=$('inviteFamily').value,email=$('inviteEmail').value.trim().toLowerCase();if(!admin(fid)||!email)throw Error('Select one of your administered families and a Google email.');
@@ -171,18 +200,18 @@ async function invite(ev){
 }
 async function joinFamily(ev){
   ev.preventDefault();const code=$('inviteCode').value.trim();if(!code)return;
-  const inviteRef=doc(db,'invitations',code);
+  const inviteRef=doc(db,'invitations',code);let inviteFamilyId=null;
   await runTransaction(db,async tx=>{
     const inviteDoc=await tx.get(inviteRef);
     if(!inviteDoc.exists())throw Error('No invitation is available to this signed-in email.');
-    const invite=inviteDoc.data();
+    const invite=inviteDoc.data();inviteFamilyId=invite.familyId;
     if(invite.email!==account.email.toLowerCase()||invite.claimedBy||invite.expiresAt.toMillis()<=Date.now())throw Error('Invitation expired, used, or assigned to another Google email.');
     if(member(invite.familyId))throw Error('You are already part of that family.');
     tx.update(inviteRef,{claimedBy:account.uid,claimedAt:serverTimestamp()});
     tx.set(doc(db,'families',invite.familyId,'members',account.uid),{uid:account.uid,email:account.email.toLowerCase(),role:'member',joinedAt:serverTimestamp(),inviteCode:code});
     tx.set(doc(db,'users',account.uid,'familyRefs',invite.familyId),{familyId:invite.familyId});
   });
-  $('inviteCode').value='';await reload();await renderFamilies();tell('Welcome to your family archive.');
+  $('inviteCode').value='';family=inviteFamilyId;await reload();await renderFamilies();familyTab('members');tell('Welcome to your family archive.');
 }
 async function addSpecies(){
   if(!admin(family))return;
@@ -194,12 +223,13 @@ async function addSpecies(){
 function formSpecies(preserve=''){const g=group($('entryFamily').value);opts($('entrySpecies'),[{value:'',label:'Choose an animal…'},...(g?.species||[]).map(s=>({value:s,label:s}))],preserve);formHunters()}
 function formHunters(preserve=''){const fid=$('entryFamily').value;opts($('entryHunter'),[{value:'',label:'Choose a hunter…'},...hunters.filter(h=>h.familyId===fid).map(h=>({value:h.id,label:h.name})),...(fid?[{value:'__new__',label:'＋ Add a historical hunter…'}]:[])],preserve)}
 function openForm(editId){
-  const e=editId?entries.find(x=>x.id===editId):null;
+  const e=editId?entries.find(x=>x.id===editId&&x.familyId===family):null;
+  if(e&&e.familyId!==family)return;
   if(e&&!canEdit(e)){tell('Only the uploader or a family administrator can edit the original record.');return}
-  if(!groups.length){$('familyDialog').showModal();busyRun(renderFamilies);return}
+  if(!member(family)){setView('family');familyTab('settings');tell('Create or join a family before adding a memory.');return}
   editing=e?.id||null;$('entryForm').reset();disposeUploadPreviews();selectedFileIndex=-1;$('uploadCoverChoices').textContent='Choose photos to select a cover.';$('formTitle').textContent=e?'Edit family memory':'A new family memory';$('submitEntry').textContent=e?'Save Corrections':'Save to Family Archive';
-  opts($('entryFamily'),[{value:'',label:'Choose a family…'},...groups.map(g=>({value:g.id,label:g.name}))],e?.familyId||(groups.length===1?groups[0].id:''));
-  $('entryFamily').disabled=!!e;formSpecies(e?.species);formHunters(e?.hunter);
+  opts($('entryFamily'),[{value:family,label:group(family).name}],family);
+  $('entryFamily').disabled=true;formSpecies(e?.species);formHunters(e?.hunter);
   if(e){for(const [key,v] of Object.entries({Type:e.type,Title:e.title,Year:e.year,Month:e.month||'',Day:e.day||'',Location:e.location,Time:e.time,Score:e.score,Others:(e.otherHunters||[]).join(', '),Story:e.story,Links:(e.links||[]).join('\n')}))$('entry'+key).value=v}
   $('entryAnimalSex').value=e?.type==='harvest'&&['Male','Female'].includes(e.animalSex)?e.animalSex:'';syncAnimalSexVisibility();
 $('preserveOriginal').checked=false;$('mediaStatus').textContent='Optimized by default; videos and existing attachments remain unchanged.';$('entryDialog').showModal();
@@ -272,7 +302,7 @@ async function saveCover(e,groupId,x=50,y=50){
 }
 async function saveEntry(ev){
   ev.preventDefault();const fid=$('entryFamily').value,species=$('entrySpecies').value,hunter=$('entryHunter').value;
-  if(!member(fid)||!group(fid).species.includes(species)||!hunters.some(h=>h.id===hunter&&h.familyId===fid))throw Error('Choose a valid family, species, and hunter.');
+  if(fid!==family||!member(fid)||!group(fid).species.includes(species)||!hunters.some(h=>h.id===hunter&&h.familyId===fid))throw Error('Choose a valid family, species, and hunter.');
   const year=Number($('entryYear').value),month=Number($('entryMonth').value||0),day=Number($('entryDay').value||0);
   if(year<1800||year>2100||!validDate(year,month,day))throw Error('Use a valid historical date (day requires a month).');
   const links=$('entryLinks').value.split(/\n/).map(s=>s.trim()).filter(Boolean);
@@ -283,7 +313,7 @@ async function saveEntry(ev){
 if(animalSex&&!['Male','Female'].includes(animalSex))throw Error('Choose Not Specified, Male, or Female.');
 if(animalSex)fields.animalSex=animalSex;
 if(!fields.title)throw Error('A title is required.');
-  let e=editing?entries.find(e=>e.id===editing):null;
+  let e=editing?entries.find(e=>e.id===editing&&e.familyId===family):null;
   if(e){
     if(!canEdit(e)||e.familyId!==fid)throw Error('The family of an existing memory cannot change.');
     if(!animalSex&&Object.prototype.hasOwnProperty.call(e,'animalSex'))fields.animalSex=deleteField();
@@ -317,12 +347,12 @@ function detailFacts(e){
 }
 function when(d){if(!d)return '';if(typeof d==='string')return d.slice(0,10);return d.toDate?.().toLocaleDateString()||''}
 async function openDetail(eid){
-  const e=entries.find(e=>e.id===eid&&!e.deleted);if(!e||!member(e.familyId)){tell('This record is unavailable to your family.');return}
+  const e=entries.find(e=>e.id===eid&&!e.deleted&&e.familyId===family);if(!e||!member(e.familyId)){tell('This record is unavailable to your family.');return}
   selectedEntry=eid;const detailRun=++loadingDetail;photoViewer?.close();releaseMedia();const dialog=$('detailDialog');$('detailEyebrow').textContent=`${group(e.familyId).name} · ${e.species} · ${labelDate(e)}`;$('detailTitle').textContent=e.title;
   const d=await detailData(e),editable=canEdit(e);
   if(selectedEntry!==eid||detailRun!==loadingDetail)return;
   const links=(e.links||[]).filter(safeURL);
-  $('detailBody').innerHTML=`<div class="detail-hero-frame"><img class="detail-hero-backdrop" aria-hidden="true" alt="" src="${image(e.species)}"><img class="detail-hero" src="${image(e.species)}" alt="Traditional ${safe(e.species)} illustration"></div><div class="detail-meta"><svg aria-hidden="true" class="detail-meta-symbol decorative-star" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"><path d="M16 3v26M3 16h26M6.8 6.8l18.4 18.4M25.2 6.8L6.8 25.2"/></g><circle cx="16" cy="16" fill="currentColor" r="3"/></svg>${detailFacts(e)} </div>${(e.otherHunters||[]).length?`<p class="historical-note">Also present: ${safe(e.otherHunters.join(', '))}</p>`:''}<section class="detail-section"><span class="eyebrow">ORIGINAL STORY</span><h3>The memory</h3><p>${lines(e.story||'This story has not been recorded yet.')}</p><span class="historical-note">Added by ${safe(readable(e.uploader))}. ${editable?'You can edit the original record.':'Suggest a correction for historical details.'}</span></section><section class="detail-section"><span class="eyebrow">THE FAMILY ALBUM</span><h3>Photos & videos</h3><div id="detailGallery" class="media-gallery"><p class="historical-note">Loading private album…</p></div>${links.length?`<p class="historical-note">External video links (may be visible to anyone with access on the external site):</p>${links.map(link=>`<p><a target="_blank" rel="noopener noreferrer" href="${safe(link)}">${safe(link)} ↗</a></p>`).join('')}`:''}<div class="detail-tools"><button class="btn btn-contribute" id="addAlbumMedia">Contribute Photos / Videos</button></div></section><section class="detail-section"><span class="eyebrow">SHARED RECOLLECTIONS</span><h3>Family memories</h3>${d.comments.map(c=>`<div class="comment"><strong>${safe(readable(c.by))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${c.by===account.uid||admin(e.familyId)?`<button class="text-link" data-edit-comment="${safe(c.id)}">Edit Recollection</button> <button class="text-link" data-remove-comment="${safe(c.id)}">Remove Contribution</button>`:''}</div>`).join('')||'<p class="historical-note">No family memories added yet.</p>'}<form class="detail-form" id="commentForm"><label for="newComment">Add a memory or recollection</label><textarea id="newComment" required maxlength="1800" rows="2"></textarea><button type="submit" class="btn btn-forest">Add Family Memory</button></form></section><section class="detail-section"><span class="eyebrow">KEEPING THE RECORD ACCURATE</span><h3>Record details</h3><div class="detail-tools">${editable?`<button class="btn btn-outline" id="editDetail">Edit Original Record</button><button class="btn btn-outline" id="deleteDetail">Move to Family Trash</button>`:`<button class="btn btn-outline" id="suggestCorrection">Suggest a Correction</button>`}</div>${d.corrections.map(c=>`<div class="correction"><strong>${safe(readable(c.by))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${editable&&!c.reviewed?`<button class="text-link" data-review="${safe(c.id)}">Mark Reviewed</button>`:c.reviewed?'<small>Reviewed</small>':''}</div>`).join('')}</section>`;
+  $('detailBody').innerHTML=`<div class="detail-hero-frame"><img class="detail-hero-backdrop" aria-hidden="true" alt="" src="${image(e.species)}"><img class="detail-hero" src="${image(e.species)}" alt="Traditional ${safe(e.species)} illustration"></div><div class="detail-meta"><svg aria-hidden="true" class="detail-meta-symbol decorative-star" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"><path d="M16 3v26M3 16h26M6.8 6.8l18.4 18.4M25.2 6.8L6.8 25.2"/></g><circle cx="16" cy="16" fill="currentColor" r="3"/></svg>${detailFacts(e)} </div>${(e.otherHunters||[]).length?`<p class="historical-note">Also present: ${safe(e.otherHunters.join(', '))}</p>`:''}<section class="detail-section"><span class="eyebrow">ORIGINAL STORY</span><h3>The memory</h3><p>${lines(e.story||'This story has not been recorded yet.')}</p><span class="historical-note">Added by ${safe(readable(e.uploader,e.familyId))}. ${editable?'You can edit the original record.':'Suggest a correction for historical details.'}</span></section><section class="detail-section"><span class="eyebrow">THE FAMILY ALBUM</span><h3>Photos & videos</h3><div id="detailGallery" class="media-gallery"><p class="historical-note">Loading private album…</p></div>${links.length?`<p class="historical-note">External video links (may be visible to anyone with access on the external site):</p>${links.map(link=>`<p><a target="_blank" rel="noopener noreferrer" href="${safe(link)}">${safe(link)} ↗</a></p>`).join('')}`:''}<div class="detail-tools"><button class="btn btn-contribute" id="addAlbumMedia">Contribute Photos / Videos</button></div></section><section class="detail-section"><span class="eyebrow">SHARED RECOLLECTIONS</span><h3>Family memories</h3>${d.comments.map(c=>`<div class="comment"><strong>${safe(readable(c.by,e.familyId))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${c.by===account.uid||admin(e.familyId)?`<button class="text-link" data-edit-comment="${safe(c.id)}">Edit Recollection</button> <button class="text-link" data-remove-comment="${safe(c.id)}">Remove Contribution</button>`:''}</div>`).join('')||'<p class="historical-note">No family memories added yet.</p>'}<form class="detail-form" id="commentForm"><label for="newComment">Add a memory or recollection</label><textarea id="newComment" required maxlength="1800" rows="2"></textarea><button type="submit" class="btn btn-forest">Add Family Memory</button></form></section><section class="detail-section"><span class="eyebrow">KEEPING THE RECORD ACCURATE</span><h3>Record details</h3><div class="detail-tools">${editable?`<button class="btn btn-outline" id="editDetail">Edit Original Record</button><button class="btn btn-outline" id="deleteDetail">Move to Family Trash</button>`:`<button class="btn btn-outline" id="suggestCorrection">Suggest a Correction</button>`}</div>${d.corrections.map(c=>`<div class="correction"><strong>${safe(readable(c.by,e.familyId))}</strong><small>${safe(when(c.at))}</small><p>${lines(c.text)}</p>${editable&&!c.reviewed?`<button class="text-link" data-review="${safe(c.id)}">Mark Reviewed</button>`:c.reviewed?'<small>Reviewed</small>':''}</div>`).join('')}</section>`;
   if(!dialog.open)dialog.showModal();
   const box=$('detailGallery');box.innerHTML='';
   const album=groupAlbum(d.media);const cover=latestCover(d.media,album);
@@ -340,8 +370,8 @@ async function openDetail(eid){
       const tag=document.createElement(isImage?'img':'video');tag.src=displayUrl;
       if(!isImage){tag.controls=true;tag.preload='metadata'}
       else{
-        tag.alt=`Photo added by ${readable(m.by)}`;tag.tabIndex=0;tag.setAttribute('role','button');tag.setAttribute('aria-label','Enlarge photo');
-        tag.dataset.enlarge=m.id;albumPhotos.push({id:m.id,url:displayUrl,by:readable(m.by)});
+        tag.alt=`Photo added by ${readable(m.by,e.familyId)}`;tag.tabIndex=0;tag.setAttribute('role','button');tag.setAttribute('aria-label','Enlarge photo');
+        tag.dataset.enlarge=m.id;albumPhotos.push({id:m.id,url:displayUrl,by:readable(m.by,e.familyId)});
         if(cover?.id===m.id){
           const hero=$('detailBody').querySelector('.detail-hero');
           const backdrop=$('detailBody').querySelector('.detail-hero-backdrop');
@@ -352,7 +382,7 @@ async function openDetail(eid){
       wrapper.append(tag);
     }catch(err){const note=document.createElement('p');note.textContent='Private file unavailable';wrapper.append(note)}
     const footer=document.createElement('div');footer.className='media-footer';
-    const credit=document.createElement('span');credit.className='media-credit';credit.textContent=`Added by ${readable(m.by)}`;footer.append(credit);
+    const credit=document.createElement('span');credit.className='media-credit';credit.textContent=`Added by ${readable(m.by,e.familyId)}`;footer.append(credit);
     const canChooseCover=isImage&&canEdit(e);
     // Permission to remove media is checked on every stored variant in onDetailClick.
     const canRemove=m.by===account.uid||admin(e.familyId);
@@ -385,7 +415,7 @@ function updatePositionPreview(panel){
   const image=panel.querySelector('.cover-preview');if(image)image.style.objectPosition=`${x}% ${y}%`;
 }
 async function onDetailClick(ev){
-  const e=entries.find(x=>x.id===selectedEntry);if(!e||!member(e.familyId))return;
+  const e=entries.find(x=>x.id===selectedEntry&&x.familyId===family);if(!e||!member(e.familyId))return;
   const photo=ev.target.closest('[data-enlarge]');if(photo){photoViewer.open(albumPhotos,photo.dataset.enlarge);return}
   const adjust=ev.target.closest('[data-adjust-cover]');
   if(adjust&&canEdit(e)){
@@ -440,7 +470,7 @@ async function onDetailClick(ev){
   }
 }
 async function addComment(ev){
-  if(ev.target.id!=='commentForm')return;ev.preventDefault();const e=entries.find(x=>x.id===selectedEntry);if(!e||!member(e.familyId))return;
+  if(ev.target.id!=='commentForm')return;ev.preventDefault();const e=entries.find(x=>x.id===selectedEntry&&x.familyId===family);if(!e||!member(e.familyId))return;
   const text=$('newComment').value.trim();if(!text)return;
   await addDoc(collection(db,'families',e.familyId,'events',e.id,'comments'),{by:account.uid,text,at:serverTimestamp()});await openDetail(e.id);tell('Your recollection has been saved.');
 }
@@ -455,8 +485,19 @@ function hooks(){
   for(let m=1;m<=12;m++)$('entryMonth').add(new Option(new Date(2020,m-1,1).toLocaleString('en',{month:'long'}),String(m)));
   const nav={'homeBtn':()=>setView('home'),'exploreHero':()=>setView('timeline'),'tileFamilies':()=>setView('timeline'),'tileAnimals':()=>setView('timeline'),'tileHunters':()=>setView('hunters'),'allTimelines':()=>setView('timeline'),'allEntries':()=>setView('timeline'),'allHunters':()=>setView('hunters')};
   for(const [key,fn] of Object.entries(nav))$(key).addEventListener('click',fn);
-  $('familySelect').addEventListener('change',e=>chooseFamily(e.target.value));$('manageFamilies').addEventListener('click',()=>{$('familyDialog').showModal();busyRun(renderFamilies)});$('addTop').addEventListener('click',()=>openForm());$('addSpecies').addEventListener('click',()=>busyRun(addSpecies));$('aboutBtn').addEventListener('click',()=>$('aboutDialog').showModal());
-  $('familyRoster').addEventListener('click',e=>busyRun(async()=>{const remove=e.target.closest('[data-remove-member]'),restore=e.target.closest('[data-restore]');if(remove){const [fid,uid]=remove.dataset.removeMember.split('/');if(!admin(fid)||!confirm('Revoke this relative\'s access to the family archive?'))return;await deleteDoc(doc(db,'families',fid,'members',uid));await renderFamilies();tell('Membership revoked.')}else if(restore)await restoreTrash(restore.dataset.restore)}));
+  $('familySelect').addEventListener('change',e=>chooseFamily(e.target.value));
+  $('addTop').addEventListener('click',()=>{const menu=$('addMenu');menu.classList.toggle('hidden');$('addTop').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))});
+  $('addHunt').addEventListener('click',()=>{$('addMenu').classList.add('hidden');$('addTop').setAttribute('aria-expanded','false');openForm()});
+  document.addEventListener('click',e=>{if(!e.target.closest('#floatingActions')){$('addMenu').classList.add('hidden');$('addTop').setAttribute('aria-expanded','false')}});
+  const updateFloating=()=>{const bounds=document.querySelector('.hero').getBoundingClientRect();$('floatingActions').style.top=`${Math.max(12,bounds.top+18)}px`;$('backToTop').classList.toggle('hidden',window.scrollY<300)};
+  window.addEventListener('scroll',updateFloating,{passive:true});window.addEventListener('resize',updateFloating);updateFloating();
+  $('backToTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+  document.querySelectorAll('[data-family-tab]').forEach(el=>el.addEventListener('click',()=>familyTab(el.dataset.familyTab)));
+  $('familyRoster').addEventListener('submit',e=>{e.preventDefault();busyRun(()=>saveMemberName(e))});
+  $('familySettingsDetails').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='renameFamilyForm')busyRun(()=>renameFamily(e))});
+  $('familySettingsDetails').addEventListener('click',e=>{if(e.target.id==='settingsAddSpecies')busyRun(addSpecies);else if(e.target.id==='settingsRestore')busyRun(()=>restoreTrash(family))});
+  $('addSpecies').addEventListener('click',()=>busyRun(addSpecies));$('aboutBtn').addEventListener('click',()=>$('aboutDialog').showModal());
+  $('familyRoster').addEventListener('click',e=>busyRun(async()=>{const remove=e.target.closest('[data-remove-member]');if(remove){const [fid,uid]=remove.dataset.removeMember.split('/');if(!admin(fid)||!confirm('Revoke this relative\'s access to the family archive?'))return;await deleteDoc(doc(db,'families',fid,'members',uid));await reload();await renderFamilies();tell('Membership revoked.')}}));
   $('createFamilyForm').addEventListener('submit',e=>busyRun(()=>makeFamily(e)));$('inviteFamilyForm').addEventListener('submit',e=>busyRun(()=>invite(e)));$('joinFamilyForm').addEventListener('submit',e=>busyRun(()=>joinFamily(e)));
   $('entryType').addEventListener('change',syncAnimalSexVisibility);
 $('entryFamily').addEventListener('change',()=>formSpecies());$('entryHunter').addEventListener('change',()=>{if($('entryHunter').value==='__new__')busyRun(addHunter)});$('entryForm').addEventListener('submit',e=>busyRun(()=>saveEntry(e)));
@@ -466,7 +507,7 @@ $('entryFamily').addEventListener('change',()=>formSpecies());$('entryHunter').a
   $('albumNewMedia').addEventListener('change',()=>renderUploadChoices($('albumNewMedia'),'albumCoverChoices'));
   $('albumUploadDialog').addEventListener('close',disposeUploadPreviews);
   $('albumUploadForm').addEventListener('submit',ev=>{ev.preventDefault();busyRun(async()=>{
-    const e=entries.find(x=>x.id===selectedEntry);if(!e||!member(e.familyId))return;
+    const e=entries.find(x=>x.id===selectedEntry&&x.familyId===family);if(!e||!member(e.familyId))return;
     $('albumUploadStatus').textContent='Optimizing and uploading your private media…';
     await addMedia(e,$('albumNewMedia').files,{preserve:$('albumPreserveOriginal').checked,coverIndex:selectedFileIndex});
     $('albumUploadDialog').close();await openDetail(e.id);await refreshCovers();tell('Family album updated.');
@@ -521,15 +562,16 @@ $('entryFamily').addEventListener('change',()=>formSpecies());$('entryHunter').a
 }
 async function start(){
   hooks();$('authGate').classList.remove('hidden');
-  if(firebaseConfig.apiKey.startsWith('REPLACE_')){$('authStatus').textContent='This beta is not connected yet. Set the Firebase project configuration and deploy its security rules first.';$('signIn').disabled=true;return}
+  // Safety: V1.3 cannot be run against the existing production project.
+  if(firebaseConfig.apiKey.startsWith('REPLACE_')||firebaseConfig.projectId==='hunt-history-6b9be'){$('authStatus').textContent='V1.3 TEST ONLY: configure an isolated Firebase test project before signing in. Never connect this build to the live hunt-history-6b9be project.';$('signIn').disabled=true;return}
   app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);storage=getStorage(app);
   getRedirectResult(auth).catch(e=>{$('authStatus').textContent=errorMsg(e)});
   onAuthStateChanged(auth,async u=>{
     closeDialogs();++coverSerial;disposeCovers();account=null;groups=[];families=[];entries=[];hunters=[];identities={};render();
-    if(!u){$('authGate').classList.remove('hidden');return}
+    family=null;if(!u){$('authGate').classList.remove('hidden');return}
     if(!u.emailVerified){$('authStatus').textContent='Your Google account must have a verified email address.';await signOut(auth);return}
     account={uid:u.uid,email:u.email,displayName:u.displayName};
-    try{await reload();$('authGate').classList.add('hidden');if(!groups.length){$('familyDialog').showModal();await renderFamilies()}}
+    try{await reload();$('authGate').classList.add('hidden');if(!groups.length){setView('family');familyTab('settings');await renderFamilies()}}
     catch(e){$('authStatus').textContent=errorMsg(e);$('authGate').classList.remove('hidden')}
   });
 }
