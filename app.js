@@ -563,7 +563,13 @@ $('entryFamily').addEventListener('change',()=>formSpecies());$('entryHunter').a
 async function start(){
   hooks();$('authGate').classList.remove('hidden');
   // Safety: V1.3 cannot be run against the existing production project.
-  if(firebaseConfig.apiKey.startsWith('REPLACE_')||firebaseConfig.projectId==='hunt-history-6b9be'){$('authStatus').textContent='V1.3 TEST ONLY: configure an isolated Firebase test project before signing in. Never connect this build to the live hunt-history-6b9be project.';$('signIn').disabled=true;return}
+  // V1.3: Allow the existing Firebase project with a valid configuration.
+if (firebaseConfig.apiKey.startsWith('REPLACE_')) {
+  $('authStatus').textContent =
+    'Firebase configuration is incomplete.';
+  $('signIn').disabled = true;
+  return;
+}
   app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);storage=getStorage(app);
   getRedirectResult(auth).catch(e=>{$('authStatus').textContent=errorMsg(e)});
   onAuthStateChanged(auth,async u=>{
