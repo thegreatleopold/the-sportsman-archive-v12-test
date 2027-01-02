@@ -95,9 +95,53 @@ async function reload(){
   identities=Object.fromEntries(groups.map((g,i)=>[g.id,Object.fromEntries(perFamily[i].m.map(m=>[m.uid,m.displayName?.trim()||'Family member']))]));
   render();
 }
+
+function syncFamilyMenu(){
+  const select=$('familySelect');
+  const button=$('familyMenuButton');
+  const menu=$('familyMenu');
+  const chosen=select.options[select.selectedIndex];
+
+  $('familyMenuLabel').textContent=chosen?.textContent||'Select family';
+
+  menu.replaceChildren();
+
+  for(const option of select.options){
+    const item=document.createElement('button');
+    item.type='button';
+    item.className='family-menu-item';
+    item.setAttribute('role','menuitemradio');
+    item.setAttribute('aria-checked',String(option.value===select.value));
+
+    const label=document.createElement('span');
+    label.textContent=option.textContent;
+
+    const check=document.createElement('span');
+    check.className='family-check';
+    check.textContent=option.value===select.value?'✓':'';
+    check.setAttribute('aria-hidden','true');
+
+    item.append(label,check);
+
+    item.addEventListener('click',()=>{
+      select.value=option.value;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      closeFamilyMenu();
+      $('familyMenuButton').focus();
+    });
+
+    menu.append(item);
+  }
+}
+
+function closeFamilyMenu(){
+  $('familyMenu').classList.add('hidden');
+  $('familyMenuButton').setAttribute('aria-expanded','false');
+}
+
 function render(){
   const fChoices=groups.length?groups.map(g=>({value:g.id,label:g.name})):[{value:'',label:'No family selected'}];
-  opts($('familySelect'),fChoices,family);
+  opts($('familySelect'),fChoices,family);syncFamilyMenu();
   const scope=group(family)?.name||'your family archive';
   $('contextHeading').textContent=`Welcome to ${scope}.`;
   $('contextSub').textContent=groups.length?'Only events from families you belong to are shown.':'Create a family or join with an invitation to begin.';
@@ -496,6 +540,25 @@ function hooks(){
   const nav={'homeBtn':()=>setView('home'),'tileFamilies':()=>setView('timeline'),'tileAnimals':()=>setView('timeline'),'tileHunters':()=>setView('hunters'),'allTimelines':()=>setView('timeline'),'allEntries':()=>setView('timeline'),'allHunters':()=>setView('hunters')};
   for(const [key,fn] of Object.entries(nav))$(key).addEventListener('click',fn);
   $('familySelect').addEventListener('change',e=>chooseFamily(e.target.value));
+  $('familyMenuButton').addEventListener('click',()=>{
+    const menu=$('familyMenu');
+    const opening=menu.classList.contains('hidden');
+    menu.classList.toggle('hidden',!opening);
+    $('familyMenuButton').setAttribute('aria-expanded',String(opening));
+    if(opening)menu.querySelector('[aria-checked="true"]')?.focus();
+  });
+
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.hero-family-selector'))closeFamilyMenu();
+  });
+
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!$('familyMenu').classList.contains('hidden')){
+      closeFamilyMenu();
+      $('familyMenuButton').focus();
+    }
+  });
+
   $('addTop').addEventListener('click',()=>{const menu=$('addMenu');menu.classList.toggle('hidden');$('addTop').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))});
   $('addHunt').addEventListener('click',()=>{$('addMenu').classList.add('hidden');$('addTop').setAttribute('aria-expanded','false');openForm()});
   document.addEventListener('click',e=>{if(!e.target.closest('#floatingActions')){$('addMenu').classList.add('hidden');$('addTop').setAttribute('aria-expanded','false')}});

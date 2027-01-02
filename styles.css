@@ -448,3 +448,100 @@ color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:90vh;box-shadow:
     font-size: 14px;
   }
 }
+
+
+/* Sportsman Archive V1.3.5 custom family selector */
+
+.family-native-select {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero-family-selector.hero-family-inline {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.family-menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 180px;
+  min-height: 44px;
+  padding: 8px 13px;
+  background: #D4B477;
+  color: #203B30;
+  border: 1px solid #A8864D;
+  border-radius: 4px;
+  font: 16px Georgia, serif;
+  text-align: left;
+  box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+
+.family-menu-button #familyMenuLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.family-chevron {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.family-custom-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: max(190px,100%);
+  max-width: min(290px,calc(100vw - 30px));
+  padding: 5px;
+  background: #FFFCF4;
+  border: 1px solid #BFB08D;
+  border-radius: 5px;
+  box-shadow: 0 12px 32px #17291c38;
+}
+
+.family-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  background: transparent;
+  border: 0;
+  color: #213F30;
+  font: 15px Georgia, serif;
+  text-align: left;
+}
+
+.family-menu-item:hover,
+.family-menu-item[aria-checked="true"] {
+  background: #EFE9D9;
+}
+
+.family-check {
+  color: #A8864D;
+  font-weight: bold;
+}
+
+@media (max-width: 760px) {
+  .family-menu-button {
+    width: 145px;
+    min-height: 40px;
+    font-size: 15px;
+  }
+
+  .family-menu-item {
+    min-height: 44px;
+  }
+}
