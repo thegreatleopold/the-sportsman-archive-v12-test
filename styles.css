@@ -159,3 +159,65 @@ color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:90vh;box-shadow:
 @media(max-width:1050px){.header-inner{gap:13px}.top-nav{gap:13px}.header-tools .sign-out{margin-left:3px}}
 @media(max-width:760px){.site-header .header-inner{gap:8px;padding:10px 14px}.wordmark{font-size:14px}.header-tools{margin-left:0;flex:1;justify-content:flex-end}.header-family-label{display:none}.header-tools #familySelect{min-width:98px;width:120px;max-width:140px;padding:6px}.header-tools .sign-out{font-size:11px;margin-left:3px}.top-nav{order:3;flex-basis:100%;width:100%;justify-content:space-around;gap:5px}.nav-btn{font-size:12px;padding:10px 5px 12px}.floating-actions{right:14px}.floating-plus{width:46px;height:46px;font-size:30px}.family-tab{flex:1;padding:9px 11px}.family-member{display:block}.member-name-form{margin-top:9px}}
 @media(max-width:430px){.wordmark{font-size:12px;letter-spacing:.4px}.brand-symbol{display:none}.header-tools #familySelect{width:105px}.sign-out{font-size:10px}.hero-content{padding-right:55px}.family-panel{padding-bottom:22px}}
+
+
+/* Sportsman Archive V1.3.1: iPhone refinements */
+
+/* Restore the decorative header symbol on small screens. */
+@media (max-width: 430px) {
+  .wordmark .brand-symbol {
+    display: grid;
+    flex: 0 0 33px;
+    width: 33px;
+    height: 33px;
+  }
+
+  .decorative-star {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Improve navigation readability. */
+@media (max-width: 760px) {
+  .top-nav .nav-btn {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0;
+    padding: 10px 2px 12px;
+  }
+
+  /* Enlarge the plus symbol without enlarging its button. */
+  .floating-plus {
+    font-size: 39px;
+    line-height: 1;
+  }
+}
+
+/* Preserve compact navigation on very narrow phones. */
+@media (max-width: 360px) {
+  .top-nav .nav-btn {
+    font-size: 15px;
+  }
+}
+
+
+/* V1.3.1 narrow-screen header protection */
+@media (max-width: 430px) {
+  .site-header .header-inner {
+    flex-wrap: wrap;
+  }
+
+  .wordmark {
+    min-width: 0;
+    flex: 0 0 auto;
+  }
+
+  .header-tools {
+    min-width: 0;
+  }
+
+  .top-nav {
+    flex-basis: 100%;
+  }
+}

@@ -13,8 +13,18 @@ const lines=s=>safe(s).replace(/\n/g,'<br>');
 const stamp=()=>new Date().toISOString();
 const safeURL=s=>{try{const url=new URL(s);return url.protocol==='https:'&&url.hostname.includes('.')}catch{return false}};
 const typeName=t=>({harvest:'Harvest',trip:'Hunting Trip',memory:'Hunting Memory'})[t]||'Memory';
-// Only the supplied approved elk artwork is bundled; never show a broken image.
-const image=s=>'assets/elk-banner.webp?v=1.3';
+// Use the original stock artwork for each animal.
+const image=s=>{
+  const species=String(s||'').trim().toLowerCase();
+  const artwork={
+    deer:'deer.webp',
+    elk:'elk.webp',
+    duck:'duck.webp',
+    goose:'goose.webp',
+    pheasant:'pheasant.webp'
+  };
+  return artwork[species] ? 'assets/'+artwork[species]+'?v=1.3.1' : 'assets/elk.webp?v=1.3.1';
+};
 const empty=(title,detail)=>`<div class="empty-state"><strong>${safe(title)}</strong><p>${safe(detail)}</p></div>`;
 const opts=(select,values,preserve)=>{select.innerHTML=values.map(v=>`<option value="${safe(v.value)}">${safe(v.label)}</option>`).join('');if(values.some(v=>v.value===preserve))select.value=preserve};
 const yearsort=rows=>[...rows].sort((a,b)=>b.year-a.year||b.month-a.month||b.day-a.day);
