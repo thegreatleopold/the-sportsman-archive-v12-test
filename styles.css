@@ -405,3 +405,46 @@ color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:90vh;box-shadow:
     place-items: center;
   }
 }
+
+
+/* Sportsman Archive V1.3.4 */
+
+/* Family selector replaces Explore Timeline button. */
+.hero-family-selector.hero-family-inline {
+  position: relative;
+  top: auto;
+  left: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  min-height: 44px;
+  background: #D4B477;
+  border: 1px solid #A8864D;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+
+.hero-family-inline select {
+  width: 180px;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #203B30;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .hero-family-selector.hero-family-inline {
+    min-height: 40px;
+    padding: 0 7px;
+  }
+
+  .hero-family-inline select {
+    width: 145px;
+    min-height: 38px;
+    font-size: 14px;
+  }
+}
