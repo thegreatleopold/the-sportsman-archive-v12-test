@@ -493,7 +493,7 @@ async function restoreTrash(fid){
 }
 function hooks(){
   for(let m=1;m<=12;m++)$('entryMonth').add(new Option(new Date(2020,m-1,1).toLocaleString('en',{month:'long'}),String(m)));
-  const nav={'homeBtn':()=>setView('home'),'exploreHero':()=>setView('timeline'),'tileFamilies':()=>setView('timeline'),'tileAnimals':()=>setView('timeline'),'tileHunters':()=>setView('hunters'),'allTimelines':()=>setView('timeline'),'allEntries':()=>setView('timeline'),'allHunters':()=>setView('hunters')};
+  const nav={'homeBtn':()=>setView('home'),'tileFamilies':()=>setView('timeline'),'tileAnimals':()=>setView('timeline'),'tileHunters':()=>setView('hunters'),'allTimelines':()=>setView('timeline'),'allEntries':()=>setView('timeline'),'allHunters':()=>setView('hunters')};
   for(const [key,fn] of Object.entries(nav))$(key).addEventListener('click',fn);
   $('familySelect').addEventListener('change',e=>chooseFamily(e.target.value));
   $('addTop').addEventListener('click',()=>{const menu=$('addMenu');menu.classList.toggle('hidden');$('addTop').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))});
