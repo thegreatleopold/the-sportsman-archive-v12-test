@@ -221,3 +221,64 @@ color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:90vh;box-shadow:
     flex-basis: 100%;
   }
 }
+
+
+/* Sportsman Archive V1.3.2 mobile refinements */
+
+@media (max-width: 760px) {
+
+  /* Keep the approved navigation size. */
+  .top-nav .nav-btn {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  /* Preserve the original circular button dimensions. */
+  .floating-plus {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    min-height: 46px;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    font-size: 43px;
+    font-weight: 400;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+  }
+}
+
+@media (max-width: 430px) {
+
+  /* Arrange the header into three clean rows. */
+  .site-header .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Row 1: Logo and title. */
+  .site-header .wordmark {
+    flex: 0 0 100%;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  /* Row 2: Family selector and Sign Out. */
+  .site-header .header-tools {
+    flex: 0 0 100%;
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  /* Row 3: Main navigation. */
+  .site-header .top-nav {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    justify-content: space-around;
+  }
+}
