@@ -282,3 +282,126 @@ color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:90vh;box-shadow:
     justify-content: space-around;
   }
 }
+
+
+/* Sportsman Archive V1.3.3 */
+
+/* Two-row mobile header */
+@media (max-width: 760px) {
+  .site-header .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .site-header .wordmark {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .site-header .header-tools {
+    flex: 0 0 auto;
+    width: auto;
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+
+  .site-header .top-nav {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    justify-content: space-around;
+  }
+}
+
+/* Keep logo and Sign Out on the first row */
+@media (max-width: 430px) {
+  .site-header .wordmark {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .site-header .header-tools {
+    flex: 0 0 auto;
+    width: auto;
+    margin-left: auto;
+  }
+}
+
+/* Family selector on elk banner */
+.hero-family-selector {
+  position: absolute;
+  top: 16px;
+  left: max(16px, calc((100vw - 1314px) / 2 + 38px));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #D4B477;
+  border: 1px solid #A8864D;
+  border-radius: 5px;
+  padding: 5px 10px;
+  color: #203B30;
+  box-shadow: 0 4px 12px rgba(0,0,0,.16);
+}
+
+.hero-family-selector label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.hero-family-selector select {
+  min-height: 44px;
+  max-width: 220px;
+  border: 0;
+  background: transparent;
+  color: #203B30;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Precisely sized plus symbol */
+.floating-plus .plus-glyph {
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.floating-plus .plus-glyph::before,
+.floating-plus .plus-glyph::after {
+  content: "";
+  position: absolute;
+  background: #fff;
+  border-radius: 2px;
+}
+
+.floating-plus .plus-glyph::before {
+  width: 28px;
+  height: 4px;
+  left: 0;
+  top: 12px;
+}
+
+.floating-plus .plus-glyph::after {
+  width: 4px;
+  height: 28px;
+  left: 12px;
+  top: 0;
+}
+
+@media (max-width: 760px) {
+  .floating-plus {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    min-height: 46px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+  }
+}
